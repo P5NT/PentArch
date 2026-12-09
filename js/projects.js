@@ -6,6 +6,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const root = document.getElementById('project-root');
   if (!root) return;
 
+  // 1. Seed data just in case
+  window.Storage.seed();
+
+  // 2. Find the project from the URL
   const params = new URLSearchParams(location.search);
   const slug = params.get('slug');
   const all = window.Data.projects();
@@ -21,15 +25,28 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
+  // 3. Setup Variables
   const cats = window.Data.categories();
   const catName = cats.find(c => c.id === project.category)?.name || 'Uncategorised';
   const acq = project.acquisition || {};
   const currency = window.Utils.detectCurrency();
   const isAvailable = acq.enabled && acq.status === 'available';
-  const price = currency === 'NGN' ? acq.priceNGN : acq.priceUSD;
+  
+  // 4. Format Prices (Show both NGN/USD for Nigerians, USD only for others)
+  let displayPrice = '';
+  if (isAvailable) {
+      if (currency === 'NGN') {
+         const ngn = acq.priceNGN ? window.Utils.formatCurrency(acq.priceNGN, 'NGN') : '';
+         const usd = acq.priceUSD ? window.Utils.formatCurrency(acq.priceUSD, 'USD') : '';
+         displayPrice = `${ngn} <span style="font-size:0.6em;opacity:0.7;font-weight:normal"> / ${usd}</span>`;
+      } else {
+         displayPrice = acq.priceUSD ? window.Utils.formatCurrency(acq.priceUSD, 'USD') : '';
+      }
+  }
 
   document.title = `${project.title} — P3ntagon`;
 
+  // 5. Build the HTML
   root.innerHTML = `
     <div class="project-detail__hero">
       <div class="section-head__eyebrow">${window.Utils.esc(catName)}</div>
@@ -49,10 +66,10 @@ document.addEventListener('DOMContentLoaded', () => {
       <p>${window.Utils.esc(project.description)}</p>
     </div>
 
-    ${isAvailable && price ? `
+    ${isAvailable && displayPrice ? `
       <div class="card" style="max-width:480px">
         <div class="section-head__eyebrow">Available for Acquisition</div>
-        <h3 style="margin:.5rem 0">${window.Utils.formatCurrency(price, currency)}</h3>
+        <h3 style="margin:.5rem 0">${displayPrice}</h3>
         ${acq.description ? `<p class="muted" style="font-size:.92rem">${window.Utils.esc(acq.description)}</p>` : ''}
         ${acq.customisable ? `<p style="font-size:.85rem;color:var(--accent)">✓ Customisation available</p>` : ''}
         <a class="btn btn--primary" style="margin-top:1rem;width:100%" href="${window.Utils.whatsappAcquireUrl(project.title)}" target="_blank" rel="noopener">Acquire This Work</a>

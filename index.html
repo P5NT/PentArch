@@ -5,9 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>P3ntagon — Oluwadara AKINOLA</title>
   <meta name="description" content="Personal portfolio of Oluwadara AKINOLA (P3ntagon) — Graphic Designer & Web Developer.">
-  <meta property="og:title" content="P3ntagon — Oluwadara AKINOLA">
-  <meta property="og:description" content="Five Sides. One Standard.">
-  <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -17,32 +14,30 @@
 <body>
   <header class="site-header">
     <div class="container nav">
-      <a class="nav__brand" href="index.html">
-        <span class="nav__brand-mark">P3</span>
-        <span data-brand-identity>P3ntagon</span>
-      </a>
-      <nav class="nav__links" data-nav-links aria-label="Primary"></nav>
+      <a class="nav__brand" href="index.html"><span class="nav__brand-mark">P3</span><span data-brand-identity>P3ntagon</span></a>
+      
+      <nav class="nav__links">
+        <a class="nav__link is-active" href="index.html">Home</a>
+        <a class="nav__link" href="about.html">About</a>
+        <a class="nav__link" href="services.html">Services</a>
+        <a class="nav__link" href="works.html">Works</a>
+        <a class="nav__link" href="testimonials.html">Testimonials</a>
+        <a class="nav__link" href="contact.html">Contact</a>
+      </nav>
+
       <div class="nav__actions">
-        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme" aria-pressed="false">◐</button>
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme">◐</button>
         <a class="btn btn--primary btn--sm" data-hire-open href="#contact">Hire Me</a>
-        <button class="nav__burger" aria-label="Open menu" aria-controls="mobile-menu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
+        <button class="nav__burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
       </div>
     </div>
-    <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile">
-      <a href="index.html">Home</a>
-      <a href="about.html">About</a>
-      <a href="services.html">Services</a>
-      <a href="works.html">Works</a>
-      <a href="testimonials.html">Testimonials</a>
-      <a href="contact.html">Contact</a>
-      <a class="btn btn--primary" data-hire-open href="#contact" style="margin-top:1rem">Hire Me</a>
+    <nav class="mobile-menu" id="mobile-menu">
+      <a href="index.html">Home</a><a href="about.html">About</a><a href="services.html">Services</a>
+      <a href="works.html">Works</a><a href="testimonials.html">Testimonials</a><a href="contact.html">Contact</a>
     </nav>
   </header>
 
   <main>
-    <!-- HERO -->
     <section class="hero">
       <div class="container hero__grid" data-hero>
         <div>
@@ -59,96 +54,38 @@
         </div>
         <div class="hero__photo">
           <div class="hero__photo-inner">
-            <img data-hero-photo src="images/Me.jpeg" alt="Portrait of Oluwadara AKINOLA" loading="eager">
+            <img data-hero-photo src="images/Me.jpeg" alt="Portrait of Oluwadara AKINOLA">
           </div>
           <div class="hero__photo-frame" aria-hidden="true"></div>
         </div>
       </div>
     </section>
 
-    <!-- FEATURED WORKS -->
     <section class="section section--alt">
       <div class="container">
         <div class="section-head">
           <div class="section-head__eyebrow">Selected Works</div>
           <h2 class="section-head__title">A glimpse into the craft.</h2>
-          <p class="section-head__sub">A selection of featured projects across disciplines.</p>
         </div>
         <div class="works-grid" data-works></div>
-        <div class="center" style="margin-top:2rem"><a class="btn btn--outline" href="works.html">View All Works</a></div>
-      </div>
-    </section>
-
-    <!-- SERVICES PREVIEW -->
-    <section class="section">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-head__eyebrow">Services</div>
-          <h2 class="section-head__title">What I do.</h2>
-        </div>
-        <div class="services-grid" data-services></div>
-      </div>
-    </section>
-
-    <!-- CONTACT -->
-    <section class="section section--alt" id="contact">
-      <div class="container contact-grid">
-        <div>
-          <div class="section-head" style="margin-bottom:1rem">
-            <div class="section-head__eyebrow">Let's Connect</div>
-            <h2 class="section-head__title">Start a conversation.</h2>
-            <p class="section-head__sub">Reach out through any of the channels below.</p>
-          </div>
-        </div>
-        <div class="contact-list" data-contacts></div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="container">
-      <div class="footer-grid">
-        <div>
-          <div class="nav__brand" style="margin-bottom:.5rem">
-            <span class="nav__brand-mark">P3</span>
-            <span data-footer-identity>P3ntagon</span>
-          </div>
-          <div class="footer-brand__tagline" data-footer-tagline>Five Sides. One Standard.</div>
-        </div>
-        <div class="footer-col">
-          <h4>Navigate</h4>
-          <ul>
-            <li><a href="index.html">Home</a></li>
-            <li><a href="about.html">About</a></li>
-            <li><a href="services.html">Services</a></li>
-            <li><a href="works.html">Works</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h4>Social</h4>
-          <ul data-footer-socials></ul>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <span data-footer-copyright>© P3ntagon</span>
-        <a href="pentarch/login.html" style="opacity:.4;font-size:.75rem">The PentArch</a>
-      </div>
-    </div>
+    <div class="container"><div class="footer-bottom">
+      <span data-footer-copyright>© P3ntagon</span>
+      <a href="pentarch/login.html" style="opacity:.4;font-size:.75rem">The PentArch</a>
+    </div></div>
   </footer>
 
   <button class="back-to-top" data-back-to-top aria-label="Back to top">↑</button>
-
-  <!-- Hire Modal -->
-  <div class="modal-backdrop" id="hire-modal" role="dialog" aria-modal="true" aria-labelledby="hire-title">
-    <div class="modal-wrap">
-      <div class="modal">
-        <button class="modal__close" data-modal-close aria-label="Close">×</button>
-        <h3 id="hire-title">Let's Work Together</h3>
-        <p class="muted" style="margin-bottom:1.5rem">Choose how you'd like to reach out.</p>
-        <div class="contact-list" data-hire-list></div>
-      </div>
-    </div>
-  </div>
+  
+  <div class="modal-backdrop" id="hire-modal"><div class="modal-wrap"><div class="modal">
+    <button class="modal__close" data-modal-close>×</button>
+    <h3>Let's Work Together</h3>
+    <div class="contact-list" data-hire-list></div>
+  </div></div></div>
 
   <script src="js/config.js"></script>
   <script src="js/storage.js"></script>

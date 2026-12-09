@@ -105,10 +105,24 @@
         const currency = window.Utils.detectCurrency();
         
         worksGrid.innerHTML = projects.map(p => {
-          const catName = categories.find(c => c.id === p.category)?.name || 'Uncategorized';
+                    const catName = categories.find(c => c.id === p.category)?.name || 'Uncategorized';
           const acq = p.acquisition || {};
           const isAvailable = acq.enabled && acq.status === 'available';
-          const price = currency === 'NGN' ? acq.priceNGN : acq.priceUSD;
+          
+          // Format prices
+          let priceHTML = '';
+          if (isAvailable) {
+            if (currency === 'NGN') {
+               // If in Nigeria, show BOTH currencies
+               const ngn = acq.priceNGN ? window.Utils.formatCurrency(acq.priceNGN, 'NGN') : '';
+               const usd = acq.priceUSD ? window.Utils.formatCurrency(acq.priceUSD, 'USD') : '';
+               priceHTML = `<span class="work-card__price">${ngn} <span style="font-size:0.8em;opacity:0.7">/ ${usd}</span></span>`;
+            } else {
+               // If outside Nigeria, show ONLY USD
+               const usd = acq.priceUSD ? window.Utils.formatCurrency(acq.priceUSD, 'USD') : '';
+               priceHTML = `<span class="work-card__price">${usd}</span>`;
+            }
+          }
           
           return `
             <article class="card work-card" data-category="${p.category || ''}">
@@ -122,7 +136,7 @@
                 <p class="work-card__desc">${p.shortDescription}</p>
                 <div class="work-card__meta">
                   <a class="btn btn--outline btn--sm" href="project.html?slug=${encodeURIComponent(p.slug)}">View Project</a>
-                  ${isAvailable && price ? `<span class="work-card__price">${window.Utils.formatCurrency(price, currency)}</span>` : ''}
+                 ${priceHTML}
                 </div>
               </div>
             </article>`;
