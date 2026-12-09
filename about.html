@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About — P3ntagon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css"><link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="nav__brand" href="index.html"><span class="nav__brand-mark">P3</span><span data-brand-identity>P3ntagon</span></a>
+      <nav class="nav__links" data-nav-links></nav>
+      <div class="nav__actions">
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme">◐</button>
+        <a class="btn btn--primary btn--sm" data-hire-open href="contact.html">Hire Me</a>
+        <button class="nav__burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobile-menu">
+      <a href="index.html">Home</a><a href="about.html">About</a><a href="services.html">Services</a>
+      <a href="works.html">Works</a><a href="testimonials.html">Testimonials</a><a href="contact.html">Contact</a>
+    </nav>
+  </header>
+  <main>
+    <section class="section" data-about>
+  <div class="container">
+    <div class="section-head">
+      <div class="section-head__eyebrow">About</div>
+      <h1 class="section-head__title" data-about-heading>Loading...</h1>
+    </div>
+    <!-- text containers must exist -->
+    <div style="max-width:72ch" class="stack">
+      <p data-about-bio></p>
+      <p data-about-bg></p>
+      <p data-about-philosophy style="font-style:italic;color:var(--accent)"></p>
+    </div>
+    <div class="services-grid" data-about-highlights style="margin-top:2.5rem"></div>
+  </div>
+</section>
+  </main>
+  <footer class="site-footer"><div class="container"><div class="footer-bottom">
+    <span data-footer-copyright>© P3ntagon</span>
+    <a href="pentarch/login.html" style="opacity:.4;font-size:.75rem">The PentArch</a>
+  </div></div></footer>
+  <button class="back-to-top" data-back-to-top aria-label="Back to top">↑</button>
+  <div class="modal-backdrop" id="hire-modal"><div class="modal-wrap"><div class="modal">
+    <button class="modal__close" data-modal-close>×</button><h3>Let's Work Together</h3>
+    <div class="contact-list" data-hire-list></div>
+  </div></div></div>
+  <script src="js/config.js"></script><script src="js/storage.js"></script>
+  <script src="js/data.js"></script><script src="js/utils.js"></script>
+  <script src="js/theme.js"></script><script src="js/public.js"></script><script src="js/menu.js"></script>
+</body>
+</html>

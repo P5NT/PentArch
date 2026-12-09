@@ -1,0 +1,112 @@
+/**
+ * P3NTAGON — Utilities
+ * Shared helpers: DOM, escaping, toasts, currency, WhatsApp links.
+ */
+
+const Utils = (() => {
+  function uid(prefix = 'id') {
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  function esc(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function el(sel, ctx = document) { return ctx.querySelector(sel); }
+  function els(sel, ctx = document) { return Array.from(ctx.querySelectorAll(sel)); }
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    try {
+      return new Date(iso).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' });
+    } catch { return iso; }
+  }
+
+  // ---------- Toasts ----------
+  function ensureToastHost() {
+    let host = document.getElementById('toast-host');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'toast-host';
+      host.className = 'toast-host';
+      document.body.appendChild(host);
+    }
+    return host;
+  }
+
+  function toast(message, type = 'info', timeout = 3200) {
+    const host = ensureToastHost();
+    const t = document.createElement('div');
+    t.className = `toast toast--${type}`;
+    t.setAttribute('role', 'status');
+    t.textContent = message;
+    host.appendChild(t);
+    requestAnimationFrame(() => t.classList.add('toast--in'));
+    setTimeout(() => {
+      t.classList.remove('toast--in');
+      setTimeout(() => t.remove(), 300);
+    }, timeout);
+  }
+
+  // ---------- Currency ----------
+  function detectCurrency() {
+    const pref = localStorage.getItem(window.P3NTAGON.storageKeys.currency);
+    if (pref === 'NGN' || pref === 'USD') return pref;
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      const lang = navigator.language || '';
+      if (tz.includes('Lagos') || lang.toLowerCase().includes('ng')) return 'NGN';
+    } catch { /* noop */ }
+    return 'USD';
+  }
+
+  function formatCurrency(amount, currency) {
+    const n = Number(String(amount).replace(/[^\d.]/g, ''));
+    if (!n || isNaN(n)) return '';
+    if (currency === 'NGN') return '₦' + n.toLocaleString('en-NG');
+    return '$' + n.toLocaleString('en-US');
+  }
+
+  // ---------- WhatsApp ----------
+  function whatsappAcquireUrl(title) {
+    const num = window.P3NTAGON.brand.whatsapp;
+    const msg = `Hello P3ntagon, I'm interested in acquiring the ${title}. Please share the next steps.`;
+    return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+  }
+
+  function whatsappChatUrl(preset = "Hello P3ntagon, I'd like to work with you.") {
+    const num = window.P3NTAGON.brand.whatsapp;
+    return `https://wa.me/${num}?text=${encodeURIComponent(preset)}`;
+  }
+
+  // ---------- Confirm dialog ----------
+  function confirmDialog(message) {
+    return Promise.resolve(window.confirm(message));
+  }
+
+  // ---------- Active nav highlighting ----------
+  function highlightActiveNav() {
+    const path = location.pathname.split('/').pop() || 'index.html';
+    document.querySelectorAll('[data-nav]').forEach(a => {
+      const href = a.getAttribute('href') || '';
+      if (href.endsWith(path) || (path === 'index.html' && href.endsWith('index.html'))) {
+        a.classList.add('is-active');
+      }
+    });
+  }
+
+  return {
+    uid, esc, el, els, formatDate,
+    toast, detectCurrency, formatCurrency,
+    whatsappAcquireUrl, whatsappChatUrl,
+    confirmDialog, highlightActiveNav
+  };
+})();
+
+window.Utils = Utils;
