@@ -989,48 +989,75 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================================
   //   MEDIA
   // ============================================================
-  async function renderMedia() {
+    async function renderMedia() {
     title.textContent = 'Media Library';
     root.innerHTML = `<div class="panel"><h2>Media Files</h2><p class="muted">Loading…</p></div>`;
     try {
       const files = await window.Storage.getAllMedia();
+      
       root.innerHTML = `
         <div class="panel">
           <h2>Media Library (${files.length} files)</h2>
           <p class="muted" style="font-size:.85rem">Media is stored in IndexedDB. Browser storage is limited (typically 50–100MB).</p>
+          
+          <!-- NEW STYLED UPLOAD SECTION -->
           <div class="form-field" style="margin:1.5rem 0">
             <label>Upload New File</label>
-            <input type="file" accept="image/*" id="media-upload">
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:0.5rem;">
+              <input type="file" accept="image/*" id="media-upload" style="display:none;">
+              <button type="button" class="btn btn--primary" onclick="document.getElementById('media-upload').click()">
+                + Select File to Upload
+              </button>
+              <span id="file-name-display" class="muted" style="font-size:0.9rem; display:none;"></span>
+            </div>
           </div>
+
           ${files.length ? `
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:1rem;margin-top:1rem">
               ${files.map(f => `
-                <div style="border:1px solid var(--border);border-radius:8px;padding:.5rem">
+                <div style="border:1px solid var(--border);border-radius:8px;padding:.5rem;background:var(--surface-alt)">
                   ${f.type.startsWith('image') ? `<img src="${f.data}" style="width:100%;height:100px;object-fit:cover;border-radius:4px">` : ''}
-                  <div style="font-size:.75rem;margin-top:.3rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${window.Utils.esc(f.name)}</div>
-                  <div style="font-size:.7rem;color:var(--text-muted)">${(f.size/1024).toFixed(0)} KB</div>
-                  <button class="btn btn--ghost btn--sm" style="margin-top:.3rem;font-size:.7rem" data-del-media="${f.id}">Delete</button>
+                  <div style="font-size:.75rem;margin-top:.5rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${window.Utils.esc(f.name)}">${window.Utils.esc(f.name)}</div>
+                  <div style="font-size:.7rem;color:var(--text-muted);margin-bottom:0.5rem">${(f.size/1024).toFixed(0)} KB</div>
+                  <button class="btn btn--ghost btn--sm" style="width:100%;font-size:.75rem; color:#b3261e; border:1px solid var(--border)" data-del-media="${f.id}">Delete</button>
                 </div>`).join('')}
             </div>` : `<div class="admin-empty">No media uploaded yet.</div>`}
         </div>
       `;
-      root.querySelector('#media-upload').addEventListener('change', async e => {
+
+      // Update the file name display when a file is selected
+      const fileInput = root.querySelector('#media-upload');
+      const fileNameDisplay = root.querySelector('#file-name-display');
+
+      fileInput.addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file) return;
+        
+        // Show loading state on button
+        const btn = fileInput.previousElementSibling;
+        const originalText = btn.textContent;
+        btn.textContent = 'Uploading...';
+        btn.disabled = true;
+
         try {
           await window.Storage.saveMedia(file);
-          window.Utils.toast('File uploaded.', 'success');
-          renderMedia();
+          window.Utils.toast('File uploaded successfully.', 'success');
+          renderMedia(); // Refresh the grid
         } catch (err) {
           window.Utils.toast('Upload failed: ' + err.message, 'error');
+          btn.textContent = originalText;
+          btn.disabled = false;
         }
       });
+
+      // Delete logic
       root.querySelectorAll('[data-del-media]').forEach(b => b.addEventListener('click', async () => {
-        if (!confirm('Delete this file?')) return;
+        if (!confirm('Delete this file permanently?')) return;
         await window.Storage.deleteMedia(b.dataset.delMedia);
         window.Utils.toast('File deleted.', 'success');
         renderMedia();
       }));
+      
     } catch (e) {
       root.innerHTML = `<div class="panel"><div class="admin-empty">Media library unavailable: ${e.message}</div></div>`;
     }
@@ -1039,24 +1066,47 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================================
   //   APPEARANCE
   // ============================================================
-  function renderAppearance() {
+    function renderAppearance() {
     title.textContent = 'Website Appearance';
     const a = window.Data.appearance();
+    
+    // Get the theme that is CURRENTLY active (either user toggled or admin default)
+    const activeTheme = window.Theme.current();
+
     root.innerHTML = `
       <div class="panel">
         <h2>Visual Preferences</h2>
         <form id="app-form" class="stack">
-          <div class="form-field"><label>Default Theme</label><select name="defaultTheme">
-            <option value="light" ${a.defaultTheme === 'light' ? 'selected' : ''}>Light</option>
-            <option value="dark" ${a.defaultTheme === 'dark' ? 'selected' : ''}>Dark</option>
-          </select></div>
-          <button class="btn btn--primary" type="submit">Save</button>
+          <div class="form-field">
+            <label>Default Theme</label>
+            <select name="defaultTheme">
+              <option value="light" ${activeTheme === 'light' ? 'selected' : ''}>Light</option>
+              <option value="dark" ${activeTheme === 'dark' ? 'selected' : ''}>Dark</option>
+            </select>
+            <small class="muted">Note: Changing this will also immediately apply the theme.</small>
+          </div>
+          <button class="btn btn--primary" type="submit">Save Settings</button>
         </form>
       </div>
     `;
+
+    // Listen for changes on the dropdown to update the visual theme instantly
+    root.querySelector('select[name="defaultTheme"]').addEventListener('change', (e) => {
+      const newTheme = e.target.value;
+      localStorage.setItem(window.P3NTAGON.storageKeys.theme, newTheme);
+      window.Theme.apply(newTheme);
+    });
+
     root.querySelector('#app-form').addEventListener('submit', e => {
       e.preventDefault();
-      window.Data.saveAppearance({ ...a, defaultTheme: e.target.defaultTheme.value });
+      const selected = e.target.defaultTheme.value;
+      
+      // Save to database
+      window.Data.saveAppearance({ ...a, defaultTheme: selected });
+      
+      // Also force local storage to match so it persists
+      localStorage.setItem(window.P3NTAGON.storageKeys.theme, selected);
+      
       window.Utils.toast('Appearance saved.', 'success');
     });
   }
@@ -1101,7 +1151,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================================
   //   DATA
   // ============================================================
-  function renderData() {
+    function renderData() {
     title.textContent = 'Data Management';
     root.innerHTML = `
       <div class="panel">
@@ -1109,21 +1159,48 @@ document.addEventListener('DOMContentLoaded', () => {
         <p class="muted" style="font-size:.88rem">Download a JSON backup of all portfolio content.</p>
         <button class="btn btn--primary" id="export-btn" style="margin-top:1rem">Export Backup</button>
       </div>
+      
       <div class="panel">
         <h2>Import</h2>
         <p class="muted" style="font-size:.88rem">Restore from a previously exported JSON file. This will merge data, not silently overwrite.</p>
-        <div class="form-field" style="margin-top:1rem">
-          <input type="file" accept="application/json" id="import-file">
+        
+        <!-- NEW STYLED UPLOAD SECTION -->
+        <div class="form-field" style="margin:1.5rem 0">
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <input type="file" accept="application/json" id="import-file" style="display:none;">
+            <button type="button" class="btn btn--outline" onclick="document.getElementById('import-file').click()">
+              Select JSON File
+            </button>
+            <span id="import-file-name" class="muted" style="font-size:0.9rem;">No file chosen</span>
+          </div>
         </div>
-        <button class="btn btn--outline" id="import-btn" style="margin-top:1rem">Import Backup</button>
+        
+        <button class="btn btn--primary" id="import-btn">Import Backup</button>
       </div>
+      
       <div class="panel">
         <h2>Danger Zone</h2>
         <p class="muted" style="font-size:.88rem">Clear all stored portfolio data. This cannot be undone.</p>
         <button class="btn btn--outline" id="clear-btn" style="margin-top:1rem;border-color:#b3261e;color:#ff8a80">Clear All Data</button>
       </div>
     `;
+
+    // Show file name when selected
+    const importFileInput = root.querySelector('#import-file');
+    const importFileName = root.querySelector('#import-file-name');
+    
+    importFileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        importFileName.textContent = e.target.files[0].name;
+        importFileName.style.color = 'var(--text)';
+      } else {
+        importFileName.textContent = 'No file chosen';
+        importFileName.style.color = 'var(--text-muted)';
+      }
+    });
+
     root.querySelector('#export-btn').addEventListener('click', exportJSON);
+    
     root.querySelector('#clear-btn').addEventListener('click', () => {
       if (!confirm('Clear ALL portfolio data? This cannot be undone.')) return;
       Object.values(window.P3NTAGON.storageKeys).forEach(k => localStorage.removeItem(k));
@@ -1131,9 +1208,11 @@ document.addEventListener('DOMContentLoaded', () => {
       window.Utils.toast('All data cleared and reseeded.', 'success');
       renderData();
     });
+
     root.querySelector('#import-btn').addEventListener('click', () => {
-      const file = root.querySelector('#import-file').files[0];
+      const file = importFileInput.files[0];
       if (!file) { window.Utils.toast('Please select a file first.', 'error'); return; }
+      
       const reader = new FileReader();
       reader.onload = () => {
         try {
@@ -1141,27 +1220,64 @@ document.addEventListener('DOMContentLoaded', () => {
           Object.entries(data).forEach(([k, v]) => {
             if (k.startsWith('p3_') && k !== 'p3_session') localStorage.setItem(k, JSON.stringify(v));
           });
-          window.Utils.toast('Backup imported.', 'success');
+          window.Utils.toast('Backup imported successfully.', 'success');
+          
+          // Reset the file input UI
+          importFileName.textContent = 'No file chosen';
+          importFileName.style.color = 'var(--text-muted)';
+          importFileInput.value = '';
+          
           renderData();
-        } catch { window.Utils.toast('Invalid JSON file.', 'error'); }
+        } catch { 
+          window.Utils.toast('Invalid JSON file.', 'error'); 
+        }
       };
       reader.readAsText(file);
     });
   }
 
-  function exportJSON() {
-    const dump = {};
-    Object.values(window.P3NTAGON.storageKeys).forEach(k => {
-      const v = localStorage.getItem(k);
-      if (v) dump[k] = JSON.parse(v);
-    });
-    const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'p3ntagon-backup-' + new Date().toISOString().slice(0, 10) + '.json';
-    a.click();
-    URL.revokeObjectURL(a.href);
-    window.Utils.toast('Backup downloaded.', 'success');
+   function exportJSON() {
+    try {
+      const dump = {};
+      // 1. Gather all data
+      Object.values(window.P3NTAGON.storageKeys).forEach(k => {
+        const v = localStorage.getItem(k);
+        if (v) {
+          try {
+            dump[k] = JSON.parse(v);
+          } catch (e) {
+            dump[k] = v; // Fallback if it's just a string
+          }
+        }
+      });
+
+      // 2. Convert to formatted JSON string
+      const jsonString = JSON.stringify(dump, null, 2);
+      
+      // 3. Create a Blob (Binary Large Object)
+      const blob = new Blob([jsonString], { type: 'application/json' });
+      
+      // 4. Create a temporary URL for the Blob
+      const url = URL.createObjectURL(blob);
+      
+      // 5. Create an invisible anchor and click it
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `p3ntagon-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.style.display = 'none';
+      
+      document.body.appendChild(a);
+      a.click();
+      
+      // 6. Clean up
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      window.Utils.toast('Backup downloaded successfully.', 'success');
+    } catch (err) {
+      console.error('Export error:', err);
+      window.Utils.toast('Failed to export backup: ' + err.message, 'error');
+    }
   }
 
   // ============================================================

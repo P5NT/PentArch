@@ -189,14 +189,48 @@ const Storage = (() => {
     }
   }
 
-  // ---------- Session ----------
+   // ---------- Session ----------
+  const SESSION_DURATION_MS = 60 * 60 * 1000; // 60 minutes
+
   function setSession() {
+    // Save timestamp to localStorage so it persists even if tab is closed
     set(K.session, { authenticated: true, ts: Date.now() });
+    // Flag in sessionStorage to know if this specific tab is currently active
+    sessionStorage.setItem('p3_session_active', 'true');
   }
-  function clearSession() { remove(K.session); }
+
+  function clearSession() {
+    remove(K.session);
+    sessionStorage.removeItem('p3_session_active');
+  }
+
   function isAuthed() {
     const s = get(K.session);
-    return !!(s && s.authenticated);
+    
+    // If no session exists in localStorage, they are not logged in
+    if (!s || !s.authenticated) return false;
+
+    // Check if 60 minutes have passed
+    const timeElapsed = Date.now() - s.ts;
+    if (timeElapsed > SESSION_DURATION_MS) {
+      clearSession(); // Session expired, force logout
+      return false;
+    }
+
+    // If they just opened the browser/tab and the flag isn't set,
+    // we check the timestamp. If it's within 60 mins, we resume.
+    if (!sessionStorage.getItem('p3_session_active')) {
+      // If they navigated here via a link within the same tab, sessionStorage should exist.
+      // If they opened a brand new tab, sessionStorage is empty. 
+      // We'll re-establish the flag since we verified the timestamp is valid.
+      sessionStorage.setItem('p3_session_active', 'true');
+    }
+
+    // Refresh the timestamp so active usage keeps the session alive (sliding expiration)
+    // Uncomment the line below if you want the 60 mins to reset on every page load/action
+    // set(K.session, { authenticated: true, ts: Date.now() });
+
+    return true;
   }
 
   // ---------- IndexedDB media ----------

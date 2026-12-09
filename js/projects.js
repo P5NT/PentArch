@@ -62,8 +62,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     ${project.cover ? `<img class="project-detail__cover" src="${window.Utils.esc(project.cover)}" alt="${window.Utils.esc(project.title)}">` : ''}
 
-    <div style="max-width:72ch;margin:2rem 0">
-      <p>${window.Utils.esc(project.description)}</p>
+       <div style="max-width:72ch;margin:2rem 0">
+      <p style="margin-bottom: 1.5rem;">${window.Utils.esc(project.description)}</p>
+      
+      ${project.liveUrl ? `
+        <a href="${window.Utils.esc(project.liveUrl)}" target="_blank" rel="noopener" class="btn btn--outline">
+          Visit Live Site ↗
+        </a>
+      ` : ''}
     </div>
 
     ${isAvailable && displayPrice ? `

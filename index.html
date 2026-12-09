@@ -94,5 +94,69 @@
   <script src="js/theme.js"></script>
   <script src="js/public.js"></script>
   <script src="js/menu.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.Theme.init();
+      try {
+        window.Storage.seed();
+        
+        // 1. Fetch Data
+        const p = window.Data.profile();
+        if (!p) return;
+
+        // 2. Render Hero Data
+        document.querySelector('[data-hero-name]').textContent = p.name || 'Oluwadara AKINOLA';
+        document.querySelector('[data-hero-title]').textContent = p.title || '';
+        document.querySelector('[data-hero-desc]').textContent = p.description || '';
+        document.querySelector('[data-hero-tagline]').textContent = p.tagline || 'Five Sides. One Standard.';
+        
+        // Update main identity text
+        document.querySelectorAll('[data-brand-identity]').forEach(el => el.textContent = p.identity || 'P3ntagon');
+        
+        // 3. Render Photo
+        const photo = document.querySelector('[data-hero-photo]');
+        if (photo && p.photo) {
+          photo.src = p.photo;
+        }
+
+        // 4. Render Specialisations (Chips)
+        const chips = document.querySelector('[data-hero-chips]');
+        if (chips && p.specialisations) {
+          chips.innerHTML = p.specialisations.map(s => `<span class="chip">${window.Utils.esc(s)}</span>`).join('');
+        }
+
+        // 5. Render Footer
+        document.querySelector('[data-footer-identity]').textContent = p.identity || 'P3ntagon';
+        document.querySelector('[data-footer-tagline]').textContent = p.tagline || 'Five Sides. One Standard.';
+
+        // 6. Render Featured Works (to prevent blank sections)
+        const worksGrid = document.querySelector('[data-works]');
+        if (worksGrid) {
+           const projects = window.Data.projects().filter(proj => proj.status === 'published' && proj.featured);
+           if (projects.length > 0) {
+             worksGrid.innerHTML = projects.map(proj => `
+                <article class="card work-card">
+                  <a href="project.html?slug=${encodeURIComponent(proj.slug)}" class="work-card__media">
+                    ${proj.cover ? `<img src="${proj.cover}" alt="${proj.title}">` : `<span>${proj.title}</span>`}
+                  </a>
+                  <div class="work-card__body">
+                    <h3 class="work-card__title">${proj.title}</h3>
+                    <p class="work-card__desc">${proj.shortDescription}</p>
+                    <div class="work-card__meta">
+                      <a class="btn btn--outline btn--sm" href="project.html?slug=${encodeURIComponent(proj.slug)}">View Project</a>
+                    </div>
+                  </div>
+                </article>
+             `).join('');
+           } else {
+             worksGrid.innerHTML = `<p class="muted">No featured works yet.</p>`;
+           }
+        }
+
+      } catch (error) {
+        console.error("P3NTAGON Home Render Error:", error);
+      }
+    });
+  </script>
 </body>
 </html>
