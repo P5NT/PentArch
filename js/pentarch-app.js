@@ -138,9 +138,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================================
   //   PROFILE
   // ============================================================
-   function renderProfile() {
+     function renderProfile() {
     title.textContent = 'Profile Management';
     const p = window.Data.profile();
+    
+    // Check if photo exists
+    const hasPhoto = p.photo && p.photo.trim() !== '';
+    
     root.innerHTML = `
       <div class="panel">
         <h2>Public Profile</h2>
@@ -153,12 +157,13 @@ document.addEventListener('DOMContentLoaded', () => {
           
           <div class="form-field">
             <label>Profile Photo</label>
-            <div style="display:flex;gap:10px;margin-bottom:10px">
-               <input name="photo" id="profile-photo-url" value="${window.Utils.esc(p.photo || 'images/Me.jpeg')}" placeholder="URL or Data URI" style="flex:1">
+            <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
+               <input name="photo" id="profile-photo-url" value="${window.Utils.esc(p.photo || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
                <input type="file" id="profile-photo-upload" accept="image/*" style="display:none">
-               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('profile-photo-upload').click()">Upload Image</button>
+               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('profile-photo-upload').click()">Upload</button>
+               <button type="button" class="btn btn--ghost btn--sm" id="profile-photo-clear" style="color:#b3261e; ${!hasPhoto ? 'display:none' : ''}">Remove</button>
             </div>
-            <img id="profile-photo-preview" src="${window.Utils.esc(p.photo || 'images/Me.jpeg')}" style="width:100px;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--border)">
+            <img id="profile-photo-preview" src="${window.Utils.esc(p.photo || '')}" style="width:100px;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--border);${!hasPhoto ? 'display:none' : ''}">
           </div>
 
           <div class="form-field"><label>Specialisations (one per line)</label>
@@ -169,13 +174,24 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
     `;
 
-    // Bind file upload
     const photoUrlInput = root.querySelector('#profile-photo-url');
     const photoUploadInput = root.querySelector('#profile-photo-upload');
     const photoPreview = root.querySelector('#profile-photo-preview');
+    const clearBtn = root.querySelector('#profile-photo-clear');
     
+    // Upload logic
     window.Utils.setupFileUpload(photoUploadInput, photoUrlInput, (dataUrl) => {
       photoPreview.src = dataUrl;
+      photoPreview.style.display = 'block';
+      clearBtn.style.display = 'inline-block';
+    });
+
+    // Clear logic
+    clearBtn.addEventListener('click', () => {
+      photoUrlInput.value = '';
+      photoPreview.src = '';
+      photoPreview.style.display = 'none';
+      clearBtn.style.display = 'none';
     });
 
     root.querySelector('#profile-form').addEventListener('submit', e => {
@@ -212,10 +228,11 @@ document.addEventListener('DOMContentLoaded', () => {
           
           <div class="form-field">
             <label>Résumé / CV</label>
-            <div style="display:flex;gap:10px;margin-bottom:10px">
-               <input name="resumeUrl" id="resume-url" value="${window.Utils.esc(a.resumeUrl || '')}" placeholder="URL or Data URI" style="flex:1">
+            <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
+               <input name="resumeUrl" id="resume-url" value="${window.Utils.esc(a.resumeUrl || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
                <input type="file" id="resume-upload" accept=".pdf,.doc,.docx" style="display:none">
                <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('resume-upload').click()">Upload File</button>
+               <button type="button" class="btn btn--ghost btn--sm" id="clear-resume-btn" style="color: #b3261e;">Remove</button>
             </div>
             <small class="muted">Upload a PDF or Word document.</small>
           </div>
@@ -232,9 +249,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // Bind the file upload for the CV
     const resumeUrlInput = root.querySelector('#resume-url');
     const resumeUploadInput = root.querySelector('#resume-upload');
+    const clearResumeBtn = root.querySelector('#clear-resume-btn');
     
     window.Utils.setupFileUpload(resumeUploadInput, resumeUrlInput, () => {
       window.Utils.toast('CV uploaded successfully', 'success');
+    });
+
+    // Clear button logic
+    clearResumeBtn.addEventListener('click', () => {
+      if(confirm('Are you sure you want to remove the current CV?')) {
+        resumeUrlInput.value = '';
+        window.Utils.toast('CV removed. Remember to click "Save About".', 'info');
+      }
     });
 
     root.querySelector('#about-form').addEventListener('submit', e => {
@@ -302,11 +328,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function editService(id) {
     const all = window.Data.services();
-    // Added whatsappMessage to the default object
     const svc = id ? all.find(s => s.id === id) : { 
       name: '', shortDescription: '', description: '', image: '', startingPrice: '', 
       active: true, order: all.length + 1, whatsappMessage: '' 
     };
+    
+    const hasImage = svc.image && svc.image.trim() !== '';
     
     root.innerHTML = `
       <div class="panel">
@@ -318,17 +345,17 @@ document.addEventListener('DOMContentLoaded', () => {
           
           <div class="form-field">
             <label>Service Image / Icon</label>
-            <div style="display:flex;gap:10px;margin-bottom:10px">
-               <input name="image" id="svc-img-url" value="${window.Utils.esc(svc.image || '')}" placeholder="URL or Data URI" style="flex:1">
+            <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
+               <input name="image" id="svc-img-url" value="${window.Utils.esc(svc.image || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
                <input type="file" id="svc-img-upload" accept="image/*" style="display:none">
-               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('svc-img-upload').click()">Upload Image</button>
+               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('svc-img-upload').click()">Upload</button>
+               <button type="button" class="btn btn--ghost btn--sm" id="svc-img-clear" style="color:#b3261e; ${!hasImage ? 'display:none' : ''}">Remove</button>
             </div>
-             <img id="svc-img-preview" src="${window.Utils.esc(svc.image || '')}" style="max-width:100%;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--border);${!svc.image ? 'display:none' : ''}">
+             <img id="svc-img-preview" src="${window.Utils.esc(svc.image || '')}" style="max-width:100%;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--border);${!hasImage ? 'display:none' : ''}">
           </div>
 
           <div class="form-field"><label>Starting Price</label><input name="startingPrice" value="${window.Utils.esc(svc.startingPrice || '')}"></div>
           
-          <!-- NEW WHATSAPP FIELD -->
           <div class="form-field">
             <label>Custom WhatsApp Message (Optional)</label>
             <textarea name="whatsappMessage" rows="3" placeholder="e.g. Hello P3ntagon, I would like to inquire about your Brand Identity service.">${window.Utils.esc(svc.whatsappMessage || '')}</textarea>
@@ -350,10 +377,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const imgUrlInput = root.querySelector('#svc-img-url');
     const imgUploadInput = root.querySelector('#svc-img-upload');
     const imgPreview = root.querySelector('#svc-img-preview');
+    const clearBtn = root.querySelector('#svc-img-clear');
     
     window.Utils.setupFileUpload(imgUploadInput, imgUrlInput, (dataUrl) => {
       imgPreview.src = dataUrl;
       imgPreview.style.display = 'block';
+      clearBtn.style.display = 'inline-block';
+    });
+
+    clearBtn.addEventListener('click', () => {
+      imgUrlInput.value = '';
+      imgPreview.src = '';
+      imgPreview.style.display = 'none';
+      clearBtn.style.display = 'none';
     });
 
     root.querySelector('#cancel').addEventListener('click', renderServices);
@@ -368,7 +404,7 @@ document.addEventListener('DOMContentLoaded', () => {
         description: f.description.value.trim(),
         image: f.image.value.trim(),
         startingPrice: f.startingPrice.value.trim(),
-        whatsappMessage: f.whatsappMessage.value.trim(), // Save the new field
+        whatsappMessage: f.whatsappMessage.value.trim(),
         active: f.active.value === 'true',
         order: Number(f.order.value) || 1
       };
@@ -447,11 +483,13 @@ document.addEventListener('DOMContentLoaded', () => {
       acquisition: { enabled: false, status: 'regular', priceNGN: '', priceUSD: '', description: '', customisable: false }
     };
     const acq = proj.acquisition || {};
+    const hasCover = proj.cover && proj.cover.trim() !== '';
 
     root.innerHTML = `
       <div class="panel">
         <h2>${id ? 'Edit' : 'New'} Project</h2>
         <form id="proj-form" class="stack">
+          <!-- ... other fields ... -->
           <div class="form-field"><label>Title</label><input name="title" value="${window.Utils.esc(proj.title)}" required></div>
           <div class="form-field"><label>Slug (URL identifier)</label><input name="slug" value="${window.Utils.esc(proj.slug)}" required></div>
           <div class="form-field"><label>Category</label><select name="category">
@@ -460,25 +498,30 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="form-field"><label>Short Description</label><input name="shortDescription" value="${window.Utils.esc(proj.shortDescription || '')}"></div>
           <div class="form-field"><label>Detailed Description</label><textarea name="description" rows="5">${window.Utils.esc(proj.description || '')}</textarea></div>
           
+          <!-- UPDATED COVER IMAGE -->
           <div class="form-field">
             <label>Cover Image</label>
-            <div style="display:flex;gap:10px;margin-bottom:10px">
-               <input name="cover" id="proj-cover-url" value="${window.Utils.esc(proj.cover || '')}" placeholder="URL or Data URI" style="flex:1">
+            <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
+               <input name="cover" id="proj-cover-url" value="${window.Utils.esc(proj.cover || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
                <input type="file" id="proj-cover-upload" accept="image/*" style="display:none">
-               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('proj-cover-upload').click()">Upload Cover</button>
+               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('proj-cover-upload').click()">Upload</button>
+               <button type="button" class="btn btn--ghost btn--sm" id="proj-cover-clear" style="color:#b3261e; ${!hasCover ? 'display:none' : ''}">Remove</button>
             </div>
-            <img id="proj-cover-preview" src="${window.Utils.esc(proj.cover || '')}" style="max-width:100%;height:150px;object-fit:cover;border-radius:8px;border:1px solid var(--border);${!proj.cover ? 'display:none' : ''}">
+            <img id="proj-cover-preview" src="${window.Utils.esc(proj.cover || '')}" style="max-width:100%;height:150px;object-fit:cover;border-radius:8px;border:1px solid var(--border);${!hasCover ? 'display:none' : ''}">
           </div>
 
+          <!-- UPDATED GALLERY -->
           <div class="form-field">
-            <label>Additional Gallery Images (Comma separated URLs/Data URIs)</label>
-            <textarea name="gallery" rows="3">${(proj.gallery || []).join('\n')}</textarea>
-            <div style="margin-top:10px">
+            <label>Additional Gallery Images (One per line)</label>
+            <textarea name="gallery" id="proj-gallery-textarea" rows="3">${(proj.gallery || []).join('\n')}</textarea>
+            <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
               <input type="file" id="proj-gallery-upload" accept="image/*" multiple style="display:none">
-              <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('proj-gallery-upload').click()">+ Add Images to Gallery</button>
+              <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('proj-gallery-upload').click()">+ Add Images</button>
+              <button type="button" class="btn btn--ghost btn--sm" id="proj-gallery-clear" style="color:#b3261e;">Clear All Gallery Images</button>
             </div>
           </div>
 
+          <!-- ... rest of fields ... -->
           <div class="form-field"><label>Tools / Technologies</label><input name="tools" value="${window.Utils.esc(proj.tools || '')}"></div>
           <div class="form-field"><label>Project Type</label><input name="type" value="${window.Utils.esc(proj.type || '')}"></div>
           <div class="form-field"><label>Date</label><input type="date" name="date" value="${proj.date || ''}"></div>
@@ -491,7 +534,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <option value="draft" ${proj.status === 'draft' ? 'selected' : ''}>Draft</option>
             <option value="published" ${proj.status === 'published' ? 'selected' : ''}>Published</option>
           </select></div>
-
+          <!-- ... acquisition fields ... -->
           <h3 style="margin-top:1.5rem;font-size:1rem">Acquisition</h3>
           <div class="form-field"><label>Available Original</label><select name="acqEnabled">
             <option value="false" ${!acq.enabled ? 'selected' : ''}>No (Regular project)</option>
@@ -522,15 +565,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const coverUrlInput = root.querySelector('#proj-cover-url');
     const coverUploadInput = root.querySelector('#proj-cover-upload');
     const coverPreview = root.querySelector('#proj-cover-preview');
+    const coverClearBtn = root.querySelector('#proj-cover-clear');
     
     window.Utils.setupFileUpload(coverUploadInput, coverUrlInput, (dataUrl) => {
       coverPreview.src = dataUrl;
       coverPreview.style.display = 'block';
+      coverClearBtn.style.display = 'inline-block';
     });
 
-    // Bind Gallery Upload
+    coverClearBtn.addEventListener('click', () => {
+      coverUrlInput.value = '';
+      coverPreview.src = '';
+      coverPreview.style.display = 'none';
+      coverClearBtn.style.display = 'none';
+    });
+
+    // Bind Gallery Upload & Clear
     const galleryUploadInput = root.querySelector('#proj-gallery-upload');
-    const galleryTextarea = root.querySelector('[name="gallery"]');
+    const galleryTextarea = root.querySelector('#proj-gallery-textarea');
+    const galleryClearBtn = root.querySelector('#proj-gallery-clear');
 
     galleryUploadInput.addEventListener('change', async (e) => {
       const files = Array.from(e.target.files);
@@ -551,12 +604,20 @@ document.addEventListener('DOMContentLoaded', () => {
       window.Utils.toast(`Added ${files.length} gallery image(s)`, 'success');
     });
 
+    galleryClearBtn.addEventListener('click', () => {
+      if(confirm('Clear all gallery images?')) {
+        galleryTextarea.value = '';
+        window.Utils.toast('Gallery cleared. Remember to save.', 'info');
+      }
+    });
+
     root.querySelector('#cancel').addEventListener('click', renderProjects);
 
     root.querySelector('#proj-form').addEventListener('submit', e => {
       e.preventDefault();
       const f = e.target;
       const updated = {
+        // ... (rest of the updated object)
         id: proj.id || window.Utils.uid('proj'),
         title: f.title.value.trim(),
         slug: f.slug.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-'),
@@ -771,9 +832,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }));
   }
 
-    function editTestimonial(id) {
+     function editTestimonial(id) {
     const all = window.Data.testimonials();
     const t = id ? all.find(x => x.id === id) : { client: '', review: '', image: '', status: 'draft', featured: false, order: all.length + 1 };
+    const hasImage = t.image && t.image.trim() !== '';
+
     root.innerHTML = `
       <div class="panel"><h2>${id ? 'Edit' : 'Add'} Testimonial</h2>
         <form id="t-form" class="stack">
@@ -782,12 +845,13 @@ document.addEventListener('DOMContentLoaded', () => {
           
           <div class="form-field">
             <label>Testimonial Screenshot</label>
-            <div style="display:flex;gap:10px;margin-bottom:10px">
-               <input name="image" id="t-img-url" value="${window.Utils.esc(t.image || '')}" placeholder="URL or Data URI" style="flex:1">
+            <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
+               <input name="image" id="t-img-url" value="${window.Utils.esc(t.image || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
                <input type="file" id="t-img-upload" accept="image/*" style="display:none">
-               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('t-img-upload').click()">Upload Screenshot</button>
+               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('t-img-upload').click()">Upload</button>
+               <button type="button" class="btn btn--ghost btn--sm" id="t-img-clear" style="color:#b3261e; ${!hasImage ? 'display:none' : ''}">Remove</button>
             </div>
-            <img id="t-img-preview" src="${window.Utils.esc(t.image || '')}" style="max-width:100%;max-height:200px;object-fit:contain;border-radius:8px;border:1px solid var(--border);${!t.image ? 'display:none' : ''}">
+            <img id="t-img-preview" src="${window.Utils.esc(t.image || '')}" style="max-width:100%;max-height:200px;object-fit:contain;border-radius:8px;border:1px solid var(--border);${!hasImage ? 'display:none' : ''}">
           </div>
 
           <div class="form-field"><label>Featured</label><select name="featured">
@@ -809,10 +873,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const tImgUrlInput = root.querySelector('#t-img-url');
     const tImgUploadInput = root.querySelector('#t-img-upload');
     const tImgPreview = root.querySelector('#t-img-preview');
+    const clearBtn = root.querySelector('#t-img-clear');
     
     window.Utils.setupFileUpload(tImgUploadInput, tImgUrlInput, (dataUrl) => {
       tImgPreview.src = dataUrl;
       tImgPreview.style.display = 'block';
+      clearBtn.style.display = 'inline-block';
+    });
+
+    clearBtn.addEventListener('click', () => {
+      tImgUrlInput.value = '';
+      tImgPreview.src = '';
+      tImgPreview.style.display = 'none';
+      clearBtn.style.display = 'none';
     });
 
     root.querySelector('#cancel').addEventListener('click', renderTestimonials);

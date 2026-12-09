@@ -50,9 +50,10 @@
           <p data-about-philosophy style="font-style:italic;color:var(--accent)"></p>
 
           <div id="cv-container" style="margin-top: 1.5rem; display: none;">
-            <a href="#" id="cv-download-btn" target="_blank" download class="btn btn--primary">
+            <!-- Button to handle the download manually -->
+            <button id="cv-download-btn" class="btn btn--primary">
               Download Résumé / CV
-            </a>
+            </button>
           </div>
         </div>
         <div class="services-grid" data-about-highlights style="margin-top:2.5rem"></div>
@@ -89,12 +90,33 @@
           document.querySelector('[data-about-bg]').textContent = a.background || '';
           document.querySelector('[data-about-philosophy]').textContent = a.philosophy || '';
 
+                    // NEW: Check if CV exists and show the button
           if (a.resumeUrl) {
             const cvContainer = document.getElementById('cv-container');
             const cvBtn = document.getElementById('cv-download-btn');
             if (cvContainer && cvBtn) {
               cvContainer.style.display = 'block';
-              cvBtn.href = a.resumeUrl;
+              
+              // Handle custom download name
+              cvBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                // Determine the extension from the Data URL (e.g., image/png or application/pdf)
+                let extension = 'pdf'; // Default
+                const match = a.resumeUrl.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+).*,/);
+                if (match && match[1]) {
+                  if (match[1].includes('wordprocessingml')) extension = 'docx';
+                  else if (match[1].includes('msword')) extension = 'doc';
+                  else if (match[1].includes('pdf')) extension = 'pdf';
+                }
+
+                // Create an invisible anchor to trigger the download
+                const link = document.createElement('a');
+                link.href = a.resumeUrl;
+                link.download = `P3ntagon CV.${extension}`; // <--- CUSTOM FILE NAME
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+              });
             }
           }
             

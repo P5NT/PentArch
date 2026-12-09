@@ -161,20 +161,65 @@ p { margin: 0 0 var(--space-4); }
 }
 .nav__burger span { height: 2px; background: var(--text); border-radius: 2px; transition: var(--transition); }
 
-/* Mobile menu */
+/* =========================================
+   BULLETPROOF MOBILE MENU
+   ========================================= */
 .mobile-menu {
-  position: fixed; inset: var(--header-h) 0 0 0; z-index: 99;
-  background: var(--bg); padding: var(--space-6) var(--space-5);
-  transform: translateY(-12px); opacity: 0; pointer-events: none;
-  transition: opacity var(--transition), transform var(--transition);
-  display: flex; flex-direction: column; gap: var(--space-2);
+  position: absolute !important;
+  top: var(--header-h) !important;
+  left: 0 !important;
+  width: 100% !important;
+  
+  /* Force a solid background so text doesn't overlap */
+  background-color: #faf6f0 !important; 
+  border-bottom: 1px solid #e2d6c2 !important;
+  
+  padding: 2rem 1.5rem !important;
+  display: flex !important; 
+  flex-direction: column !important; 
+  gap: 1rem !important;
+  
+  /* High z-index to sit above page content */
+  z-index: 99999 !important;
+  
+  /* Hide by default */
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transform: translateY(-10px) !important;
+  transition: all 0.2s ease-in-out !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1) !important;
 }
-.mobile-menu.is-open { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+/* Dark Mode Override */
+[data-theme="dark"] .mobile-menu {
+  background-color: #0a0806 !important;
+  border-bottom-color: #2c241a !important;
+}
+
+/* Open State */
+.mobile-menu.is-open {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateY(0) !important;
+}
+
+/* Links */
 .mobile-menu a {
-  padding: var(--space-4); font-size: 1.15rem; font-weight: 500;
-  border-bottom: 1px solid var(--border);
+  display: block !important;
+  font-size: 1.15rem !important;
+  font-weight: 500 !important;
+  color: #14100c !important;
+  text-decoration: none !important;
+  padding: 0.5rem 0 !important;
 }
-.mobile-menu a.is-active { color: var(--accent); }
+
+[data-theme="dark"] .mobile-menu a {
+  color: #f3ece0 !important;
+}
+
+.mobile-menu a.is-active {
+  color: #653904 !important;
+}
 
 /* ---------- Hero ---------- */
 .hero { padding: var(--space-7) 0 var(--space-8); }

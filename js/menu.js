@@ -1,21 +1,38 @@
-/**
- * P3NTAGON — Mobile Menu Controller
- */
-
 document.addEventListener('DOMContentLoaded', () => {
   const burger = document.querySelector('.nav__burger');
   const menu = document.getElementById('mobile-menu');
+  
   if (!burger || !menu) return;
 
-  burger.addEventListener('click', () => {
-    const open = menu.classList.toggle('is-open');
-    burger.setAttribute('aria-expanded', String(open));
-    document.body.style.overflow = open ? 'hidden' : '';
+  function toggleMenu() {
+    const isOpen = menu.classList.contains('is-open');
+    
+    if (isOpen) {
+      menu.classList.remove('is-open');
+      burger.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = '';
+    } else {
+      menu.classList.add('is-open');
+      burger.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden'; 
+    }
+  }
+
+  // Toggle when burger is clicked
+  burger.addEventListener('click', (e) => {
+    e.stopPropagation(); // Prevent click from bubbling to document
+    toggleMenu();
   });
 
-  menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
-    menu.classList.remove('is-open');
-    burger.setAttribute('aria-expanded', 'false');
-    document.body.style.overflow = '';
-  }));
+  // Close when clicking anywhere else on the page
+  document.addEventListener('click', (e) => {
+    if (menu.classList.contains('is-open') && !menu.contains(e.target) && !burger.contains(e.target)) {
+      toggleMenu();
+    }
+  });
+
+  // Close when a link is clicked
+  menu.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', toggleMenu);
+  });
 });
