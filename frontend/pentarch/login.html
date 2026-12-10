@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — The PentArch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="../css/pentarch.css">
+</head>
+<body class="pentarch-body">
+  <main class="login-shell">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="nav__brand-mark" style="font-size:2rem">P3</span>
+        <h1 class="display-font" style="font-size:1.8rem">The PentArch</h1>
+        <p class="muted" style="font-size:.9rem">Administrative headquarters of P3ntagon.</p>
+      </div>
+      <form id="login-form" class="stack" novalidate>
+        <div class="form-field">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" autocomplete="username" required>
+        </div>
+        <div class="form-field">
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="password" name="password" autocomplete="current-password" required>
+            <button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password">👁</button>
+          </div>
+        </div>
+        <div id="login-error" class="form-error" role="alert" style="display:none"></div>
+        <button type="submit" class="btn btn--primary" style="width:100%">Sign In</button>
+        <p class="muted" style="font-size:.78rem;text-align:center;margin-top:1rem">
+          Frontend demonstration only. Credentials are not production-secure.<br>
+          Default: <code>p3ntagon</code> / <code>p3ntArch</code>
+        </p>
+      </form>
+      <a href="../index.html" class="muted" style="display:block;text-align:center;margin-top:1.5rem;font-size:.85rem">← Back to site</a>
+    </div>
+  </main>
+  <script src="../js/config.js"></script>
+  <script src="../js/storage.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/pentarch-auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Services — P3ntagon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="nav__brand" href="index.html"><span class="nav__brand-mark">P3</span><span data-brand-identity>P3ntagon</span></a>
+      
+      <nav class="nav__links">
+        <a class="nav__link" href="index.html">Home</a>
+        <a class="nav__link" href="about.html">About</a>
+        <a class="nav__link is-active" href="services.html">Services</a>
+        <a class="nav__link" href="works.html">Works</a>
+        <a class="nav__link" href="testimonials.html">Testimonials</a>
+        <a class="nav__link" href="contact.html">Contact</a>
+      </nav>
+
+      <div class="nav__actions">
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme">◐</button>
+        <a class="btn btn--primary btn--sm" data-hire-open href="contact.html">Hire Me</a>
+        <button class="nav__burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobile-menu">
+      <a href="index.html">Home</a><a href="about.html">About</a><a href="services.html">Services</a>
+      <a href="works.html">Works</a><a href="testimonials.html">Testimonials</a><a href="contact.html">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__eyebrow">Services</div>
+          <h1 class="section-head__title">What I Offer</h1>
+        </div>
+        <div class="services-grid" id="services-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container"><div class="footer-bottom">
+      <span data-footer-copyright>© P3ntagon</span>
+      <a href="pentarch/login.html" style="opacity:.4;font-size:.75rem">The PentArch</a>
+    </div></div>
+  </footer>
+
+  <button class="back-to-top" data-back-to-top aria-label="Back to top">↑</button>
+
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/menu.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.Theme.init();
+      try {
+        window.Storage.seed();
+        const services = window.Data.services().filter(s => s.active).sort((a, b) => (a.order || 0) - (b.order || 0));
+        const grid = document.getElementById('services-grid');
+        
+        if (services.length === 0) {
+          grid.innerHTML = `<p class="muted">No services available at the moment.</p>`;
+          return;
+        }
+
+                grid.innerHTML = services.map((s, i) => {
+          // Determine the message: Use the custom one, or fallback to a generic one
+          const message = s.whatsappMessage 
+            ? s.whatsappMessage 
+            : `Hello P3ntagon, I'm interested in your ${s.name} service.`;
+            
+          const waLink = window.Utils.whatsappChatUrl(message);
+
+          return `
+          <article class="card" style="display:flex;flex-direction:column">
+            <div class="service-card__num">${String(i + 1).padStart(2, '0')}</div>
+            <h3 class="service-card__name">${s.name}</h3>
+            <p class="service-card__desc" style="flex:1">${s.shortDescription}</p>
+            <div class="service-card__price" style="margin-bottom:1rem">${s.startingPrice || ''}</div>
+            
+            <a href="${waLink}" target="_blank" rel="noopener" class="btn btn--primary btn--sm" style="width:100%;margin-top:auto">
+              Inquire on WhatsApp
+            </a>
+          </article>
+        `;
+        }).join('');
+      } catch(e) { console.error(e); }
+    });
+  </script>
+</body>
+</html>

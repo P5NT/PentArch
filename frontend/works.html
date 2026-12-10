@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Works — P3ntagon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="nav__brand" href="index.html"><span class="nav__brand-mark">P3</span><span data-brand-identity>P3ntagon</span></a>
+      
+      <!-- HARDCODED NAV LINKS -->
+      <nav class="nav__links">
+        <a class="nav__link" href="index.html">Home</a>
+        <a class="nav__link" href="about.html">About</a>
+        <a class="nav__link" href="services.html">Services</a>
+        <a class="nav__link is-active" href="works.html">Works</a>
+        <a class="nav__link" href="testimonials.html">Testimonials</a>
+        <a class="nav__link" href="contact.html">Contact</a>
+      </nav>
+
+      <div class="nav__actions">
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme">◐</button>
+        <a class="btn btn--primary btn--sm" data-hire-open href="contact.html">Hire Me</a>
+        <button class="nav__burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobile-menu">
+      <a href="index.html">Home</a><a href="about.html">About</a><a href="services.html">Services</a>
+      <a href="works.html">Works</a><a href="testimonials.html">Testimonials</a><a href="contact.html">Contact</a>
+    </nav>
+  </header>
+  <main>
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__eyebrow">Portfolio</div>
+          <h1 class="section-head__title">Selected Works</h1>
+          <p class="section-head__sub">Projects across design, development, and creative disciplines.</p>
+        </div>
+        
+        <!-- Filters -->
+        <div class="filters" id="filter-container"></div>
+        
+        <!-- Works Grid -->
+        <div class="works-grid" id="works-grid"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span data-footer-copyright>© P3ntagon</span>
+        <a href="pentarch/login.html" style="opacity:.4;font-size:.75rem">The PentArch</a>
+      </div>
+    </div>
+  </footer>
+  <button class="back-to-top" data-back-to-top aria-label="Back to top">↑</button>
+  
+  <div class="modal-backdrop" id="hire-modal"><div class="modal-wrap"><div class="modal">
+    <button class="modal__close" data-modal-close>×</button>
+    <h3>Let's Work Together</h3>
+    <div class="contact-list" data-hire-list></div>
+  </div></div></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/menu.js"></script>
+  <script>
+    // Standalone script specifically for the Works page
+    document.addEventListener('DOMContentLoaded', () => {
+      window.Theme.init();
+      
+      try {
+        // 1. Force Seed
+        window.Storage.seed();
+        
+        // 2. Fetch Data
+        const projects = window.Data.projects();
+        const categories = window.Data.categories();
+        const filterContainer = document.getElementById('filter-container');
+        const worksGrid = document.getElementById('works-grid');
+
+        // 3. Render Filters
+        if (filterContainer) {
+          filterContainer.innerHTML = `<button class="filter-btn is-active" data-filter="all">All Works</button>` +
+            categories.map(c => `<button class="filter-btn" data-filter="${c.id}">${c.name}</button>`).join('');
+        }
+
+        // 4. Render Projects
+        if (!projects || projects.length === 0) {
+          worksGrid.innerHTML = `<p class="muted" style="grid-column: 1/-1; text-align: center; padding: 3rem;">No projects found. Please log into The PentArch and publish a project.</p>`;
+          return;
+        }
+
+        const currency = window.Utils.detectCurrency();
+        
+        worksGrid.innerHTML = projects.map(p => {
+                    const catName = categories.find(c => c.id === p.category)?.name || 'Uncategorized';
+          const acq = p.acquisition || {};
+          const isAvailable = acq.enabled && acq.status === 'available';
+          
+          // Format prices
+          let priceHTML = '';
+          if (isAvailable) {
+            if (currency === 'NGN') {
+               // If in Nigeria, show BOTH currencies
+               const ngn = acq.priceNGN ? window.Utils.formatCurrency(acq.priceNGN, 'NGN') : '';
+               const usd = acq.priceUSD ? window.Utils.formatCurrency(acq.priceUSD, 'USD') : '';
+               priceHTML = `<span class="work-card__price">${ngn} <span style="font-size:0.8em;opacity:0.7">/ ${usd}</span></span>`;
+            } else {
+               // If outside Nigeria, show ONLY USD
+               const usd = acq.priceUSD ? window.Utils.formatCurrency(acq.priceUSD, 'USD') : '';
+               priceHTML = `<span class="work-card__price">${usd}</span>`;
+            }
+          }
+          
+          return `
+            <article class="card work-card" data-category="${p.category || ''}">
+              <a href="project.html?slug=${encodeURIComponent(p.slug)}" class="work-card__media">
+                ${p.cover ? `<img src="${p.cover}" alt="${p.title}">` : `<span>${p.title}</span>`}
+                ${isAvailable ? `<span class="work-card__badge">Available Original</span>` : ''}
+              </a>
+              <div class="work-card__body">
+                <div class="work-card__cat">${catName}</div>
+                <h3 class="work-card__title">${p.title}</h3>
+                <p class="work-card__desc">${p.shortDescription}</p>
+                <div class="work-card__meta">
+                  <a class="btn btn--outline btn--sm" href="project.html?slug=${encodeURIComponent(p.slug)}">View Project</a>
+                 ${priceHTML}
+                </div>
+              </div>
+            </article>`;
+        }).join('');
+
+        // 5. Setup Filters
+        filterContainer.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-filter]');
+          if (!btn) return;
+          
+          filterContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          
+          const filter = btn.dataset.filter;
+          worksGrid.querySelectorAll('.work-card').forEach(card => {
+            card.style.display = (filter === 'all' || card.dataset.category === filter) ? '' : 'none';
+          });
+        });
+
+      } catch (err) {
+        console.error('Failed to render works page:', err);
+        document.getElementById('works-grid').innerHTML = `<p style="color:red">Error loading projects. Check console.</p>`;
+      }
+    });
+  </script>
+</body>
+</html>`

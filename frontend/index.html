@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P3ntagon — Oluwadara AKINOLA</title>
+  <meta name="description" content="Personal portfolio of Oluwadara AKINOLA (P3ntagon) — Graphic Designer & Web Developer.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="nav__brand" href="index.html"><span class="nav__brand-mark">P3</span><span data-brand-identity>P3ntagon</span></a>
+      
+      <nav class="nav__links">
+        <a class="nav__link is-active" href="index.html">Home</a>
+        <a class="nav__link" href="about.html">About</a>
+        <a class="nav__link" href="services.html">Services</a>
+        <a class="nav__link" href="works.html">Works</a>
+        <a class="nav__link" href="testimonials.html">Testimonials</a>
+        <a class="nav__link" href="contact.html">Contact</a>
+      </nav>
+
+      <div class="nav__actions">
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme">◐</button>
+        <a class="btn btn--primary btn--sm" data-hire-open href="#contact">Hire Me</a>
+        <button class="nav__burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobile-menu">
+      <a href="index.html">Home</a><a href="about.html">About</a><a href="services.html">Services</a>
+      <a href="works.html">Works</a><a href="testimonials.html">Testimonials</a><a href="contact.html">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero__grid" data-hero>
+        <div>
+          <span class="hero__eyebrow" data-hero-name>Oluwadara AKINOLA</span>
+          <h1 class="hero__name display-font">P3ntagon</h1>
+          <p class="hero__title" data-hero-title>Graphic Designer &amp; Web Developer</p>
+          <p class="hero__desc" data-hero-desc></p>
+          <p class="hero__tagline" data-hero-tagline>Five Sides. One Standard.</p>
+          <div class="hero__cta">
+            <button class="btn btn--primary" data-hire-open>Hire Me</button>
+            <a class="btn btn--outline" href="works.html">Explore My Works</a>
+          </div>
+          <div class="hero__chips" data-hero-chips></div>
+        </div>
+        <div class="hero__photo">
+          <div class="hero__photo-inner">
+            <img data-hero-photo src="images/Me.jpeg" alt="Portrait of Oluwadara AKINOLA">
+          </div>
+          <div class="hero__photo-frame" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__eyebrow">Selected Works</div>
+          <h2 class="section-head__title">A glimpse into the craft.</h2>
+        </div>
+        <div class="works-grid" data-works></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container"><div class="footer-bottom">
+      <span data-footer-copyright>© P3ntagon</span>
+      <a href="pentarch/login.html" style="opacity:.4;font-size:.75rem">The PentArch</a>
+    </div></div>
+  </footer>
+
+  <button class="back-to-top" data-back-to-top aria-label="Back to top">↑</button>
+  
+  <div class="modal-backdrop" id="hire-modal"><div class="modal-wrap"><div class="modal">
+    <button class="modal__close" data-modal-close>×</button>
+    <h3>Let's Work Together</h3>
+    <div class="contact-list" data-hire-list></div>
+  </div></div></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/public.js"></script>
+  <script src="js/menu.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.Theme.init();
+      try {
+        window.Storage.seed();
+        
+        // 1. Fetch Data
+        const p = window.Data.profile();
+        if (!p) return;
+
+        // 2. Render Hero Data
+        document.querySelector('[data-hero-name]').textContent = p.name || 'Oluwadara AKINOLA';
+        document.querySelector('[data-hero-title]').textContent = p.title || '';
+        document.querySelector('[data-hero-desc]').textContent = p.description || '';
+        document.querySelector('[data-hero-tagline]').textContent = p.tagline || 'Five Sides. One Standard.';
+        
+        // Update main identity text
+        document.querySelectorAll('[data-brand-identity]').forEach(el => el.textContent = p.identity || 'P3ntagon');
+        
+        // 3. Render Photo
+        const photo = document.querySelector('[data-hero-photo]');
+        if (photo && p.photo) {
+          photo.src = p.photo;
+        }
+
+        // 4. Render Specialisations (Chips)
+        const chips = document.querySelector('[data-hero-chips]');
+        if (chips && p.specialisations) {
+          chips.innerHTML = p.specialisations.map(s => `<span class="chip">${window.Utils.esc(s)}</span>`).join('');
+        }
+
+        // 5. Render Footer
+        document.querySelector('[data-footer-identity]').textContent = p.identity || 'P3ntagon';
+        document.querySelector('[data-footer-tagline]').textContent = p.tagline || 'Five Sides. One Standard.';
+
+        // 6. Render Featured Works (to prevent blank sections)
+        const worksGrid = document.querySelector('[data-works]');
+        if (worksGrid) {
+           const projects = window.Data.projects().filter(proj => proj.status === 'published' && proj.featured);
+           if (projects.length > 0) {
+             worksGrid.innerHTML = projects.map(proj => `
+                <article class="card work-card">
+                  <a href="project.html?slug=${encodeURIComponent(proj.slug)}" class="work-card__media">
+                    ${proj.cover ? `<img src="${proj.cover}" alt="${proj.title}">` : `<span>${proj.title}</span>`}
+                  </a>
+                  <div class="work-card__body">
+                    <h3 class="work-card__title">${proj.title}</h3>
+                    <p class="work-card__desc">${proj.shortDescription}</p>
+                    <div class="work-card__meta">
+                      <a class="btn btn--outline btn--sm" href="project.html?slug=${encodeURIComponent(proj.slug)}">View Project</a>
+                    </div>
+                  </div>
+                </article>
+             `).join('');
+           } else {
+             worksGrid.innerHTML = `<p class="muted">No featured works yet.</p>`;
+           }
+        }
+
+      } catch (error) {
+        console.error("P3NTAGON Home Render Error:", error);
+      }
+    });
+  </script>
+</body>
+</html>
