@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   try {
     // 2. Fetch project from API
-    const res = await fetch(`http://localhost:5000/api/projects/${slug}`);
+    const res = await fetch(`https://p3ntagon-backend.onrender.com/api/projects/${slug}`);
     
     if (!res.ok) {
       throw new Error('Project not found');

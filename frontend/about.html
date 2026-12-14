@@ -83,7 +83,7 @@
     document.addEventListener('DOMContentLoaded', async () => {
       window.Theme.init();
       try {
-        const res = await fetch('http://localhost:5000/api/about');
+        const res = await fetch('https://p3ntagon-backend.onrender.com/api/about');
         const a = await res.json();
         
         if (!a || a.published === false) {

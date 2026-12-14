@@ -76,7 +76,7 @@
     document.addEventListener('DOMContentLoaded', async () => {
       window.Theme.init();
       try {
-        const res = await fetch('http://localhost:5000/api/contacts');
+        const res = await fetch('https://p3ntagon-backend.onrender.com/api/contacts');
         const contacts = await res.json();
         
         // Filter visible contacts

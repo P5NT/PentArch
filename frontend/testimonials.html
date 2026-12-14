@@ -69,7 +69,7 @@
     document.addEventListener('DOMContentLoaded', async () => {
       window.Theme.init();
       try {
-        const res = await fetch('http://localhost:5000/api/testimonials');
+        const res = await fetch('https://p3ntagon-backend.onrender.com/api/testimonials');
         const testimonials = await res.json();
         
         // Filter only published

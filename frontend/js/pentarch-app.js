@@ -68,10 +68,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const [projectsRes, servicesRes, testimonialsRes, contactsRes] = await Promise.all([
-        fetch('http://localhost:5000/api/projects'),
-        fetch('http://localhost:5000/api/services'),
-        fetch('http://localhost:5000/api/testimonials'),
-        fetch('http://localhost:5000/api/contacts')
+        fetch('https://p3ntagon-backend.onrender.com/api/projects'),
+        fetch('https://p3ntagon-backend.onrender.com/api/services'),
+        fetch('https://p3ntagon-backend.onrender.com/api/testimonials'),
+        fetch('https://p3ntagon-backend.onrender.com/api/contacts')
       ]);
 
       // Safety check: Did the API actually return an array?
@@ -164,7 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       // 1. Fetch profile from API
-      const res = await fetch('http://localhost:5000/api/profile');
+      const res = await fetch('https://p3ntagon-backend.onrender.com/api/profile');
       const p = await res.json();
       
       const hasPhoto = p.photo && p.photo.trim() !== '';
@@ -237,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
           const token = localStorage.getItem('p3_token');
-          const putRes = await fetch('http://localhost:5000/api/profile', {
+          const putRes = await fetch('https://p3ntagon-backend.onrender.com/api/profile', {
             method: 'PUT',
             headers: { 
               'Content-Type': 'application/json',
@@ -270,7 +270,7 @@ document.addEventListener('DOMContentLoaded', () => {
     root.innerHTML = `<div class="panel"><p class="muted">Loading...</p></div>`;
 
     try {
-      const res = await fetch('http://localhost:5000/api/about');
+      const res = await fetch('https://p3ntagon-backend.onrender.com/api/about');
       const a = await res.json();
       
       root.innerHTML = `
@@ -336,7 +336,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
           const token = localStorage.getItem('p3_token');
-          const putRes = await fetch('http://localhost:5000/api/about', {
+          const putRes = await fetch('https://p3ntagon-backend.onrender.com/api/about', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
             body: JSON.stringify(payload)
@@ -362,7 +362,7 @@ document.addEventListener('DOMContentLoaded', () => {
     title.textContent = 'Services Management';
     root.innerHTML = `<div class="panel"><p class="muted">Loading...</p></div>`;
     try {
-      const res = await fetch('http://localhost:5000/api/services');
+      const res = await fetch('https://p3ntagon-backend.onrender.com/api/services');
       const list = await res.json();
       root.innerHTML = `
         <div class="quick-actions"><button class="btn btn--primary btn--sm" id="add-service">+ Add Service</button></div>
@@ -374,7 +374,7 @@ document.addEventListener('DOMContentLoaded', () => {
       root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editService(b.dataset.edit)));
       root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
         if (!confirm('Delete?')) return;
-        await fetch(`http://localhost:5000/api/services/${b.dataset.del}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` } });
+        await fetch(`https://p3ntagon-backend.onrender.com/api/services/${b.dataset.del}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` } });
         renderServices();
       }));
     } catch (e) { root.innerHTML = `<p>Error: ${e.message}</p>`; }
@@ -383,7 +383,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function editService(id) {
     let svc = { name: '', shortDescription: '', description: '', image: '', startingPrice: '', whatsappMessage: '', active: true, order: 1 };
     if (id) {
-      const res = await fetch('http://localhost:5000/api/services');
+      const res = await fetch('https://p3ntagon-backend.onrender.com/api/services');
       svc = (await res.json()).find(s => s.id === id);
     }
     const hasImage = svc.image && svc.image.trim() !== '';
@@ -423,7 +423,7 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       const f = e.target;
       const payload = { name: f.name.value.trim(), shortDescription: f.shortDescription.value.trim(), description: f.description.value.trim(), image: f.image.value.trim(), startingPrice: f.startingPrice.value.trim(), whatsappMessage: f.whatsappMessage.value.trim(), active: f.active.value === 'true', order: Number(f.order.value) || 1 };
-      const url = id ? `http://localhost:5000/api/services/${id}` : 'http://localhost:5000/api/services';
+      const url = id ? `https://p3ntagon-backend.onrender.com/api/services/${id}` : 'https://p3ntagon-backend.onrender.com/api/services';
       const method = id ? 'PUT' : 'POST';
       await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` }, body: JSON.stringify(payload) });
       window.Utils.toast('Service saved.', 'success'); renderServices();
@@ -438,7 +438,7 @@ document.addEventListener('DOMContentLoaded', () => {
     root.innerHTML = `<div class="panel"><p class="muted">Loading projects...</p></div>`;
 
     try {
-      const res = await fetch('http://localhost:5000/api/projects');
+      const res = await fetch('https://p3ntagon-backend.onrender.com/api/projects');
       const list = await res.json();
       list.sort((a, b) => (a.order || 0) - (b.order || 0));
 
@@ -480,7 +480,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!confirm('Delete this project?')) return;
         try {
           const token = localStorage.getItem('p3_token');
-          const delRes = await fetch(`http://localhost:5000/api/projects/${b.dataset.del}`, {
+          const delRes = await fetch(`https://p3ntagon-backend.onrender.com/api/projects/${b.dataset.del}`, {
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` }
           });
@@ -516,7 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
           };
           
-          const dupRes = await fetch('http://localhost:5000/api/projects', {
+          const dupRes = await fetch('https://p3ntagon-backend.onrender.com/api/projects', {
             method: 'POST',
             headers: { 
               'Content-Type': 'application/json',
@@ -538,7 +538,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
      async function editProject(id) {
     // 1. Fetch Categories for the dropdown
-    const catsRes = await fetch('http://localhost:5000/api/categories');
+    const catsRes = await fetch('https://p3ntagon-backend.onrender.com/api/categories');
     const cats = await catsRes.json();
 
     // 2. Fetch project data if editing
@@ -550,7 +550,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     if (id) {
-      const projRes = await fetch(`http://localhost:5000/api/projects`);
+      const projRes = await fetch(`https://p3ntagon-backend.onrender.com/api/projects`);
       const allProjs = await projRes.json();
       const found = allProjs.find(p => p.id === id);
       if (found) {
@@ -727,7 +727,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       try {
         const token = localStorage.getItem('p3_token');
-        const url = id ? `http://localhost:5000/api/projects/${id}` : 'http://localhost:5000/api/projects';
+        const url = id ? `https://p3ntagon-backend.onrender.com/api/projects/${id}` : 'https://p3ntagon-backend.onrender.com/api/projects';
         const method = id ? 'PUT' : 'POST';
 
         const saveRes = await fetch(url, {
@@ -759,7 +759,7 @@ document.addEventListener('DOMContentLoaded', () => {
     root.innerHTML = `<div class="panel"><p class="muted">Loading categories...</p></div>`;
 
     try {
-      const res = await fetch('http://localhost:5000/api/categories');
+      const res = await fetch('https://p3ntagon-backend.onrender.com/api/categories');
       const list = await res.json();
       list.sort((a, b) => (a.order || 0) - (b.order || 0));
 
@@ -791,7 +791,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         try {
           const token = localStorage.getItem('p3_token');
-          const delRes = await fetch(`http://localhost:5000/api/categories/${id}`, {
+          const delRes = await fetch(`https://p3ntagon-backend.onrender.com/api/categories/${id}`, {
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` }
           });
@@ -815,7 +815,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // If editing, fetch the specific category data (optional, but we already have the list, so we'll just fetch all and find it)
     if (id) {
-      const res = await fetch('http://localhost:5000/api/categories');
+      const res = await fetch('https://p3ntagon-backend.onrender.com/api/categories');
       const all = await res.json();
       cat = all.find(c => c.id === id);
     }
@@ -853,7 +853,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       try {
         const token = localStorage.getItem('p3_token');
-        const url = id ? `http://localhost:5000/api/categories/${id}` : 'http://localhost:5000/api/categories';
+        const url = id ? `https://p3ntagon-backend.onrender.com/api/categories/${id}` : 'https://p3ntagon-backend.onrender.com/api/categories';
         const method = id ? 'PUT' : 'POST';
 
         const saveRes = await fetch(url, {
@@ -885,7 +885,7 @@ document.addEventListener('DOMContentLoaded', () => {
     root.innerHTML = `<div class="panel"><p class="muted">Loading...</p></div>`;
 
     try {
-      const res = await fetch('http://localhost:5000/api/projects');
+      const res = await fetch('https://p3ntagon-backend.onrender.com/api/projects');
       const projects = await res.json();
       
       const originals = projects.filter(p => p.acqEnabled);
@@ -955,7 +955,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
           };
           
-          await fetch(`http://localhost:5000/api/projects/${b.dataset.markAcquired}`, {
+          await fetch(`https://p3ntagon-backend.onrender.com/api/projects/${b.dataset.markAcquired}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
             body: JSON.stringify(payload)
@@ -985,7 +985,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
           };
           
-          await fetch(`http://localhost:5000/api/projects/${b.dataset.unmark}`, {
+          await fetch(`https://p3ntagon-backend.onrender.com/api/projects/${b.dataset.unmark}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
             body: JSON.stringify(payload)
@@ -1013,7 +1013,7 @@ document.addEventListener('DOMContentLoaded', () => {
     title.textContent = 'Testimonials Management';
     root.innerHTML = `<div class="panel"><p class="muted">Loading...</p></div>`;
     try {
-      const res = await fetch('http://localhost:5000/api/testimonials');
+      const res = await fetch('https://p3ntagon-backend.onrender.com/api/testimonials');
       const list = await res.json();
       root.innerHTML = `
         <div class="quick-actions"><button class="btn btn--primary btn--sm" id="add-t">+ Add Testimonial</button></div>
@@ -1025,7 +1025,7 @@ document.addEventListener('DOMContentLoaded', () => {
       root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editTestimonial(b.dataset.edit)));
       root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
         if (!confirm('Delete?')) return;
-        await fetch(`http://localhost:5000/api/testimonials/${b.dataset.del}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` } });
+        await fetch(`https://p3ntagon-backend.onrender.com/api/testimonials/${b.dataset.del}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` } });
         renderTestimonials();
       }));
     } catch (e) { root.innerHTML = `<p>Error: ${e.message}</p>`; }
@@ -1034,7 +1034,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function editTestimonial(id) {
     let t = { client: '', review: '', image: '', status: 'draft', featured: false, order: 1 };
     if (id) {
-      const res = await fetch('http://localhost:5000/api/testimonials');
+      const res = await fetch('https://p3ntagon-backend.onrender.com/api/testimonials');
       t = (await res.json()).find(x => x.id === id);
     }
     const hasImage = t.image && t.image.trim() !== '';
@@ -1072,7 +1072,7 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       const f = e.target;
       const payload = { client: f.client.value.trim(), review: f.review.value.trim(), image: f.image.value.trim(), featured: f.featured.value === 'true', status: f.status.value, order: Number(f.order.value) || 1 };
-      const url = id ? `http://localhost:5000/api/testimonials/${id}` : 'http://localhost:5000/api/testimonials';
+      const url = id ? `https://p3ntagon-backend.onrender.com/api/testimonials/${id}` : 'https://p3ntagon-backend.onrender.com/api/testimonials';
       const method = id ? 'PUT' : 'POST';
       await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` }, body: JSON.stringify(payload) });
       window.Utils.toast('Testimonial saved.', 'success'); renderTestimonials();
@@ -1086,7 +1086,7 @@ document.addEventListener('DOMContentLoaded', () => {
     title.textContent = 'Contact Management';
     root.innerHTML = `<div class="panel"><p class="muted">Loading...</p></div>`;
     try {
-      const res = await fetch('http://localhost:5000/api/contacts');
+      const res = await fetch('https://p3ntagon-backend.onrender.com/api/contacts');
       const list = await res.json();
       root.innerHTML = `
         <div class="quick-actions"><button class="btn btn--primary btn--sm" id="add-c">+ Add Contact</button></div>
@@ -1098,7 +1098,7 @@ document.addEventListener('DOMContentLoaded', () => {
       root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editContact(b.dataset.edit)));
       root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
         if (!confirm('Delete?')) return;
-        await fetch(`http://localhost:5000/api/contacts/${b.dataset.del}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` } });
+        await fetch(`https://p3ntagon-backend.onrender.com/api/contacts/${b.dataset.del}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` } });
         renderContacts();
       }));
     } catch (e) { root.innerHTML = `<p>Error: ${e.message}</p>`; }
@@ -1107,7 +1107,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function editContact(id) {
     let c = { type: 'email', label: '', value: '', url: '', visible: true, order: 1 };
     if (id) {
-      const res = await fetch('http://localhost:5000/api/contacts');
+      const res = await fetch('https://p3ntagon-backend.onrender.com/api/contacts');
       c = (await res.json()).find(x => x.id === id);
     }
     root.innerHTML = `
@@ -1128,7 +1128,7 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       const f = e.target;
       const payload = { type: f.type.value.trim(), label: f.label.value.trim(), value: f.value.value.trim(), url: f.url.value.trim(), visible: f.visible.value === 'true', order: Number(f.order.value) || 1 };
-      const url = id ? `http://localhost:5000/api/contacts/${id}` : 'http://localhost:5000/api/contacts';
+      const url = id ? `https://p3ntagon-backend.onrender.com/api/contacts/${id}` : 'https://p3ntagon-backend.onrender.com/api/contacts';
       const method = id ? 'PUT' : 'POST';
       await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` }, body: JSON.stringify(payload) });
       window.Utils.toast('Contact saved.', 'success'); renderContacts();
@@ -1202,7 +1202,7 @@ document.addEventListener('DOMContentLoaded', () => {
     root.innerHTML = `<div class="panel"><p class="muted">Loading...</p></div>`;
 
     try {
-      const res = await fetch('http://localhost:5000/api/settings');
+      const res = await fetch('https://p3ntagon-backend.onrender.com/api/settings');
       const s = await res.json();
 
       root.innerHTML = `
@@ -1241,7 +1241,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const token = localStorage.getItem('p3_token');
           if (!token) throw new Error('You are not logged in.');
 
-          const putRes = await fetch('http://localhost:5000/api/settings', {
+          const putRes = await fetch('https://p3ntagon-backend.onrender.com/api/settings', {
             method: 'PUT',
             headers: { 
               'Content-Type': 'application/json', 
@@ -1315,14 +1315,14 @@ document.addEventListener('DOMContentLoaded', () => {
       window.Utils.toast('Preparing backup...', 'info');
       
       const [profile, about, projects, categories, services, testimonials, contacts, settings] = await Promise.all([
-        fetch('http://localhost:5000/api/profile').then(r => r.json()),
-        fetch('http://localhost:5000/api/about').then(r => r.json()),
-        fetch('http://localhost:5000/api/projects').then(r => r.json()),
-        fetch('http://localhost:5000/api/categories').then(r => r.json()),
-        fetch('http://localhost:5000/api/services').then(r => r.json()),
-        fetch('http://localhost:5000/api/testimonials').then(r => r.json()),
-        fetch('http://localhost:5000/api/contacts').then(r => r.json()),
-        fetch('http://localhost:5000/api/settings').then(r => r.json())
+        fetch('https://p3ntagon-backend.onrender.com/api/profile').then(r => r.json()),
+        fetch('https://p3ntagon-backend.onrender.com/api/about').then(r => r.json()),
+        fetch('https://p3ntagon-backend.onrender.com/api/projects').then(r => r.json()),
+        fetch('https://p3ntagon-backend.onrender.com/api/categories').then(r => r.json()),
+        fetch('https://p3ntagon-backend.onrender.com/api/services').then(r => r.json()),
+        fetch('https://p3ntagon-backend.onrender.com/api/testimonials').then(r => r.json()),
+        fetch('https://p3ntagon-backend.onrender.com/api/contacts').then(r => r.json()),
+        fetch('https://p3ntagon-backend.onrender.com/api/settings').then(r => r.json())
       ]);
 
       const dump = {
@@ -1396,7 +1396,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       try {
         const token = localStorage.getItem('p3_token');
-        const res = await fetch('http://localhost:5000/api/account', {
+        const res = await fetch('https://p3ntagon-backend.onrender.com/api/account', {
           method: 'PUT',
           headers: { 
             'Content-Type': 'application/json', 

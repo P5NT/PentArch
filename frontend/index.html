@@ -98,7 +98,7 @@
       
       try {
         // 1. Fetch Profile from the real API
-        const res = await fetch('http://localhost:5000/api/profile');
+        const res = await fetch('https://p3ntagon-backend.onrender.com/api/profile');
         if (!res.ok) throw new Error('Failed to fetch profile');
         const p = await res.json();
         

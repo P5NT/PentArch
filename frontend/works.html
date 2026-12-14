@@ -86,8 +86,8 @@
       try {
         // 1. Fetch Data from the API
         const [projectsRes, categoriesRes] = await Promise.all([
-          fetch('http://localhost:5000/api/projects'),
-          fetch('http://localhost:5000/api/categories')
+          fetch('https://p3ntagon-backend.onrender.com/api/projects'),
+          fetch('https://p3ntagon-backend.onrender.com/api/categories')
         ]);
         
         const projects = await projectsRes.json();
