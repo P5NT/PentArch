@@ -693,20 +693,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const galleryTextarea = root.querySelector('#proj-gallery-textarea');
     const galleryClearBtn = root.querySelector('#proj-gallery-clear');
 
-    galleryUploadInput.addEventListener('change', async (e) => {
+        galleryUploadInput.addEventListener('change', async (e) => {
       const files = Array.from(e.target.files);
       if (!files.length) return;
+      
       let existing = galleryTextarea.value.split('\n').filter(Boolean);
+      
       for (const file of files) {
         try {
-          const record = await window.Storage.saveMedia(file);
-          existing.push(record.data);
+          const formData = new FormData();
+          formData.append('file', file);
+          
+          const token = localStorage.getItem('p3_token');
+          const res = await fetch('http://localhost:5000/api/upload', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` },
+            body: formData
+          });
+          
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error);
+          existing.push(data.url);
         } catch (err) {
-          window.Utils.toast('Failed to upload one image', 'error');
+          window.Utils.toast('Failed to upload one of the gallery images', 'error');
         }
       }
+      
       galleryTextarea.value = existing.join('\n');
-      window.Utils.toast(`Added ${files.length} image(s)`, 'success');
+      window.Utils.toast(`Added ${files.length} gallery image(s)`, 'success');
     });
 
     galleryClearBtn.addEventListener('click', () => {

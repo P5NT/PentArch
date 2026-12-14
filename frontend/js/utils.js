@@ -102,20 +102,34 @@ const Utils = (() => {
   }
 
     // ---------- File Upload Helper ----------
-  function setupFileUpload(inputEl, hiddenUrlEl, callback) {
+    function setupFileUpload(inputEl, hiddenUrlEl, callback) {
     inputEl.addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       
       try {
-        // Save file to IndexedDB via Storage module
-        const record = await window.Storage.saveMedia(file);
+        window.Utils.toast('Uploading file...', 'info');
         
-        // Update the text input with the Base64 data URL
-        hiddenUrlEl.value = record.data;
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const token = localStorage.getItem('p3_token');
         
-        // Trigger the callback so the UI can update (e.g., show preview)
-        if (callback) callback(record.data);
+        const res = await fetch('https://p3ntagon-backend.onrender.com/api/upload', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          },
+          body: formData
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Upload failed');
+
+        // Store the returned Cloudinary URL in the hidden input
+        hiddenUrlEl.value = data.url;
+        
+        if (callback) callback(data.url);
         
         window.Utils.toast('File uploaded successfully', 'success');
       } catch (err) {

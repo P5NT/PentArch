@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { v2 as cloudinary } from 'cloudinary';
 
 // Import Routes
 import profileRoutes from './routes/profile.js';
@@ -15,8 +16,15 @@ import contactRoutes from './routes/contacts.js';
 import aboutRoutes from './routes/about.js';
 import settingsRoutes from './routes/settings.js';
 import accountRoutes from './routes/account.js';
+import uploadRoutes from './routes/upload.js';
 
 dotenv.config();
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -41,6 +49,7 @@ app.use('/api/contacts', contactRoutes);
 app.use('/api/about', aboutRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/account', accountRoutes);
+app.use('/api/upload', uploadRoutes);
 
 // Login Route
 app.post('/api/login', async (req, res) => {
