@@ -536,259 +536,237 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-     async function editProject(id) {
-    // 1. Fetch Categories for the dropdown
-    const catsRes = await fetch('https://p3ntagon-backend.onrender.com/api/categories');
-    const cats = await catsRes.json();
+  async function editProject(id) {
+    try {
+      const catsRes = await fetch('https://p3ntagon-backend.onrender.com/api/categories');
+      const cats = await catsRes.json();
 
-    // Bind Document Upload
-    const docUrlInput = root.querySelector('#proj-doc-url');
-    const docUploadInput = root.querySelector('#proj-doc-upload');
-    const docClearBtn = root.querySelector('#proj-doc-clear');
-    
-    window.Utils.setupFileUpload(docUploadInput, docUrlInput, () => {
-      docClearBtn.style.display = 'inline-block';
-      window.Utils.toast('Document uploaded successfully', 'success');
-    });
-
-    docClearBtn.addEventListener('click', () => {
-      docUrlInput.value = '';
-      docClearBtn.style.display = 'none';
-    });
-
-    // 2. Fetch project data if editing
-    let proj = {
-      title: '', slug: '', shortDescription: '', description: '', cover: '', gallery: [],
-      date: new Date().toISOString().slice(0, 10), tools: '', type: '', liveUrl: '', 
-      projectDocument: '',
-      featured: false, status: 'draft', order: 1, categoryId: cats[0]?.id || '',
-      acquisition: { enabled: false, status: 'regular', priceNGN: '', priceUSD: '', description: '', customisable: false }
-    };
-
-    if (id) {
-      const projRes = await fetch(`https://p3ntagon-backend.onrender.com/api/projects`);
-      const allProjs = await projRes.json();
-      const found = allProjs.find(p => p.id === id);
-      if (found) {
-        proj = {
-          ...found,
-          categoryId: found.category?.id || '',
-          date: found.date ? new Date(found.date).toISOString().slice(0,10) : '',
-          acquisition: {
-            enabled: found.acqEnabled,
-            status: found.acqStatus,
-            priceNGN: found.priceNGN || '',
-            priceUSD: found.priceUSD || '',
-            description: found.acqDescription || '',
-            customisable: found.acqCustomisable
-          }
-        };
-      }
-    }
-
-    const acq = proj.acquisition;
-    const hasCover = proj.cover && proj.cover.trim() !== '';
-
-    root.innerHTML = `
-      <div class="panel">
-        <h2>${id ? 'Edit' : 'New'} Project</h2>
-        <form id="proj-form" class="stack">
-          <div class="form-field"><label>Title</label><input name="title" value="${window.Utils.esc(proj.title)}" required></div>
-          <div class="form-field"><label>Slug (URL identifier)</label><input name="slug" value="${window.Utils.esc(proj.slug)}" required></div>
-          <div class="form-field"><label>Category</label><select name="categoryId">
-            ${cats.map(c => `<option value="${c.id}" ${proj.categoryId === c.id ? 'selected' : ''}>${window.Utils.esc(c.name)}</option>`).join('')}
-          </select></div>
-          <div class="form-field"><label>Short Description</label><input name="shortDescription" value="${window.Utils.esc(proj.shortDescription)}"></div>
-          <div class="form-field"><label>Detailed Description</label><textarea name="description" rows="5">${window.Utils.esc(proj.description)}</textarea></div>
-          
-          <div class="form-field">
-            <label>Cover Image</label>
-            <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
-               <input name="cover" id="proj-cover-url" value="${window.Utils.esc(proj.cover || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
-               <input type="file" id="proj-cover-upload" accept="image/*" style="display:none">
-               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('proj-cover-upload').click()">Upload</button>
-               <button type="button" class="btn btn--ghost btn--sm" id="proj-cover-clear" style="color:#b3261e; ${!hasCover ? 'display:none' : ''}">Remove</button>
-            </div>
-            <img id="proj-cover-preview" src="${window.Utils.esc(proj.cover || '')}" style="max-width:100%;height:150px;object-fit:cover;border-radius:8px;border:1px solid var(--border);${!hasCover ? 'display:none' : ''}">
-          </div>
-
-          <div class="form-field">
-            <label>Additional Gallery Images (One per line)</label>
-            <textarea name="gallery" id="proj-gallery-textarea" rows="3">${(proj.gallery || []).join('\n')}</textarea>
-            <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
-              <input type="file" id="proj-gallery-upload" accept="image/*" multiple style="display:none">
-              <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('proj-gallery-upload').click()">+ Add Images</button>
-              <button type="button" class="btn btn--ghost btn--sm" id="proj-gallery-clear" style="color:#b3261e;">Clear Gallery</button>
-            </div>
-          </div>
-
-          <div class="form-field"><label>Tools / Technologies</label><input name="tools" value="${window.Utils.esc(proj.tools || '')}"></div>
-          <div class="form-field"><label>Project Type</label><input name="type" value="${window.Utils.esc(proj.type || '')}"></div>
-          <div class="form-field"><label>Date</label><input type="date" name="date" value="${proj.date || ''}"></div>
-          <div class="form-field"><label>Live URL</label><input name="liveUrl" value="${window.Utils.esc(proj.liveUrl || '')}"></div>
-                    <div class="form-field">
-            <label>Project Document (e.g., Full Brand Guidelines PDF)</label>
-            <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
-               <input name="projectDocument" id="proj-doc-url" value="${window.Utils.esc(proj.projectDocument || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
-               <input type="file" id="proj-doc-upload" accept=".pdf,.doc,.docx" style="display:none">
-               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('proj-doc-upload').click()">Upload File</button>
-               <button type="button" class="btn btn--ghost btn--sm" id="proj-doc-clear" style="color:#b3261e; ${!proj.projectDocument ? 'display:none' : ''}">Remove</button>
-            </div>
-          </div>
-          <div class="form-field"><label>Order</label><input type="number" name="order" value="${proj.order || 1}"></div>
-          <div class="form-field"><label>Featured</label><select name="featured">
-            <option value="true" ${proj.featured ? 'selected' : ''}>Yes</option>
-            <option value="false" ${!proj.featured ? 'selected' : ''}>No</option></select></div>
-          <div class="form-field"><label>Status</label><select name="status">
-            <option value="draft" ${proj.status === 'draft' ? 'selected' : ''}>Draft</option>
-            <option value="published" ${proj.status === 'published' ? 'selected' : ''}>Published</option>
-          </select></div>
-
-          <h3 style="margin-top:1.5rem;font-size:1rem">Acquisition</h3>
-          <div class="form-field"><label>Available Original</label><select name="acqEnabled">
-            <option value="false" ${!acq.enabled ? 'selected' : ''}>No (Regular project)</option>
-            <option value="true" ${acq.enabled ? 'selected' : ''}>Yes — Available Original</option>
-          </select></div>
-          <div class="form-field"><label>Acquisition Status</label><select name="acqStatus">
-            <option value="regular" ${acq.status === 'regular' ? 'selected' : ''}>Regular</option>
-            <option value="available" ${acq.status === 'available' ? 'selected' : ''}>Available</option>
-            <option value="acquired" ${acq.status === 'acquired' ? 'selected' : ''}>Acquired</option>
-          </select></div>
-          <div class="form-field"><label>Price (₦ NGN)</label><input name="priceNGN" value="${window.Utils.esc(acq.priceNGN || '')}"></div>
-          <div class="form-field"><label>Price ($ USD)</label><input name="priceUSD" value="${window.Utils.esc(acq.priceUSD || '')}"></div>
-          <div class="form-field"><label>Acquisition Description</label><textarea name="acqDesc" rows="2">${window.Utils.esc(acq.description || '')}</textarea></div>
-          <div class="form-field"><label>Customisation Available</label><select name="acqCustom">
-            <option value="false" ${!acq.customisable ? 'selected' : ''}>No</option>
-            <option value="true" ${acq.customisable ? 'selected' : ''}>Yes</option>
-          </select></div>
-
-          <div class="quick-actions" style="margin-bottom:0">
-            <button class="btn btn--primary" type="submit" id="save-proj-btn">Save Project</button>
-            <button class="btn btn--outline" type="button" id="cancel">Cancel</button>
-          </div>
-        </form>
-      </div>
-    `;
-
-    // --- FILE UPLOAD BINDINGS ---
-    const coverUrlInput = root.querySelector('#proj-cover-url');
-    const coverUploadInput = root.querySelector('#proj-cover-upload');
-    const coverPreview = root.querySelector('#proj-cover-preview');
-    const coverClearBtn = root.querySelector('#proj-cover-clear');
-    
-    window.Utils.setupFileUpload(coverUploadInput, coverUrlInput, (dataUrl) => {
-      coverPreview.src = dataUrl;
-      coverPreview.style.display = 'block';
-      coverClearBtn.style.display = 'inline-block';
-    });
-
-    coverClearBtn.addEventListener('click', () => {
-      coverUrlInput.value = '';
-      coverPreview.src = '';
-      coverPreview.style.display = 'none';
-      coverClearBtn.style.display = 'none';
-    });
-
-    const galleryUploadInput = root.querySelector('#proj-gallery-upload');
-    const galleryTextarea = root.querySelector('#proj-gallery-textarea');
-    const galleryClearBtn = root.querySelector('#proj-gallery-clear');
-
-        galleryUploadInput.addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files);
-      if (!files.length) return;
-      
-      let existing = galleryTextarea.value.split('\n').filter(Boolean);
-      
-      for (const file of files) {
-        try {
-          const formData = new FormData();
-          formData.append('file', file);
-          
-          const token = localStorage.getItem('p3_token');
-          const res = await fetch('http://localhost:5000/api/upload', {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${token}` },
-            body: formData
-          });
-          
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error);
-          existing.push(data.url);
-        } catch (err) {
-          window.Utils.toast('Failed to upload one of the gallery images', 'error');
-        }
-      }
-      
-      galleryTextarea.value = existing.join('\n');
-      window.Utils.toast(`Added ${files.length} gallery image(s)`, 'success');
-    });
-
-    galleryClearBtn.addEventListener('click', () => {
-      if(confirm('Clear all gallery images?')) {
-        galleryTextarea.value = '';
-      }
-    });
-
-    root.querySelector('#cancel').addEventListener('click', renderProjects);
-
-    // --- SUBMIT FORM ---
-    root.querySelector('#proj-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = root.querySelector('#save-proj-btn');
-      btn.textContent = 'Saving...';
-      btn.disabled = true;
-
-      const f = e.target;
-      const payload = {
-        title: f.title.value.trim(),
-        slug: f.slug.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-'),
-        categoryId: f.categoryId.value,
-        shortDescription: f.shortDescription.value.trim(),
-        description: f.description.value.trim(),
-        cover: f.cover.value.trim(),
-        gallery: f.gallery.value.split('\n').map(s => s.trim()).filter(Boolean),
-        tools: f.tools.value.trim(),
-        type: f.type.value.trim(),
-        date: f.date.value,
-        liveUrl: f.liveUrl.value.trim(),
-        projectDocument: f.projectDocument.value.trim(),
-        featured: f.featured.value === 'true',
-        status: f.status.value,
-        order: Number(f.order.value) || 1,
-        acquisition: {
-          enabled: f.acqEnabled.value === 'true',
-          status: f.acqStatus.value,
-          priceNGN: f.priceNGN.value.trim(),
-          priceUSD: f.priceUSD.value.trim(),
-          description: f.acqDesc.value.trim(),
-          customisable: f.acqCustom.value === 'true'
-        }
+      let proj = {
+        title: '', slug: '', shortDescription: '', description: '', cover: '', gallery: [],
+        date: new Date().toISOString().slice(0, 10), tools: '', type: '', liveUrl: '', 
+        projectDocument: '',
+        featured: false, status: 'draft', order: 1, categoryId: cats[0]?.id || '',
+        acquisition: { enabled: false, status: 'regular', priceNGN: '', priceUSD: '', description: '', customisable: false }
       };
 
-      try {
-        const token = localStorage.getItem('p3_token');
-        const url = id ? `https://p3ntagon-backend.onrender.com/api/projects/${id}` : 'https://p3ntagon-backend.onrender.com/api/projects';
-        const method = id ? 'PUT' : 'POST';
-
-        const saveRes = await fetch(url, {
-          method,
-          headers: { 
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify(payload)
-        });
-
-        if (!saveRes.ok) throw new Error('Failed to save project');
-        
-        window.Utils.toast('Project saved.', 'success');
-        renderProjects();
-      } catch (err) {
-        window.Utils.toast(err.message, 'error');
-        btn.textContent = 'Save Project';
-        btn.disabled = false;
+      if (id) {
+        const projRes = await fetch(`https://p3ntagon-backend.onrender.com/api/projects`);
+        const allProjs = await projRes.json();
+        const found = allProjs.find(p => p.id === id);
+        if (found) {
+          proj = {
+            ...found,
+            categoryId: found.category?.id || '',
+            date: found.date ? new Date(found.date).toISOString().slice(0,10) : '',
+            projectDocument: found.projectDocument || '',
+            acquisition: {
+              enabled: found.acqEnabled,
+              status: found.acqStatus,
+              priceNGN: found.priceNGN || '',
+              priceUSD: found.priceUSD || '',
+              description: found.acqDescription || '',
+              customisable: found.acqCustomisable
+            }
+          };
+        }
       }
-    });
+
+      const acq = proj.acquisition;
+      const hasCover = proj.cover && proj.cover.trim() !== '';
+      const hasDoc = proj.projectDocument && proj.projectDocument.trim() !== '';
+
+      root.innerHTML = `
+        <div class="panel">
+          <h2>${id ? 'Edit' : 'New'} Project</h2>
+          <form id="proj-form" class="stack">
+            <div class="form-field"><label>Title</label><input name="title" value="${window.Utils.esc(proj.title)}" required></div>
+            <div class="form-field"><label>Slug</label><input name="slug" value="${window.Utils.esc(proj.slug)}" required></div>
+            <div class="form-field"><label>Category</label><select name="categoryId">
+              ${cats.map(c => `<option value="${c.id}" ${proj.categoryId === c.id ? 'selected' : ''}>${window.Utils.esc(c.name)}</option>`).join('')}
+            </select></div>
+            <div class="form-field"><label>Short Description</label><input name="shortDescription" value="${window.Utils.esc(proj.shortDescription)}"></div>
+            <div class="form-field"><label>Detailed Description</label><textarea name="description" rows="5">${window.Utils.esc(proj.description)}</textarea></div>
+            
+            <div class="form-field">
+              <label>Cover Image</label>
+              <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
+                 <input name="cover" id="proj-cover-url" value="${window.Utils.esc(proj.cover || '')}" placeholder="URL" style="flex:1; min-width:200px;">
+                 <input type="file" id="proj-cover-upload" accept="image/*" style="display:none">
+                 <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('proj-cover-upload').click()">Upload</button>
+                 <button type="button" class="btn btn--ghost btn--sm" id="proj-cover-clear" style="color:#b3261e; ${!hasCover ? 'display:none' : ''}">Remove</button>
+              </div>
+              <img id="proj-cover-preview" src="${window.Utils.esc(proj.cover || '')}" style="max-width:100%;height:150px;object-fit:cover;border-radius:8px;border:1px solid var(--border);${!hasCover ? 'display:none' : ''}">
+            </div>
+
+            <div class="form-field">
+              <label>Gallery Images (One URL per line)</label>
+              <textarea name="gallery" id="proj-gallery-textarea" rows="3">${(proj.gallery || []).join('\n')}</textarea>
+              <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+                <input type="file" id="proj-gallery-upload" accept="image/*" multiple style="display:none">
+                <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('proj-gallery-upload').click()">+ Add Images</button>
+                <button type="button" class="btn btn--ghost btn--sm" id="proj-gallery-clear" style="color:#b3261e;">Clear Gallery</button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label>Project Document (PDF / DOCX)</label>
+              <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
+                 <input name="projectDocument" id="proj-doc-url" value="${window.Utils.esc(proj.projectDocument || '')}" placeholder="URL" style="flex:1; min-width:200px;">
+                 <input type="file" id="proj-doc-upload" accept=".pdf,.doc,.docx" style="display:none">
+                 <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('proj-doc-upload').click()">Upload File</button>
+                 <button type="button" class="btn btn--ghost btn--sm" id="proj-doc-clear" style="color:#b3261e; ${!hasDoc ? 'display:none' : ''}">Remove</button>
+              </div>
+            </div>
+
+            <div class="form-field"><label>Tools / Technologies</label><input name="tools" value="${window.Utils.esc(proj.tools || '')}"></div>
+            <div class="form-field"><label>Project Type</label><input name="type" value="${window.Utils.esc(proj.type || '')}"></div>
+            <div class="form-field"><label>Date</label><input type="date" name="date" value="${proj.date || ''}"></div>
+            <div class="form-field"><label>Live URL</label><input name="liveUrl" value="${window.Utils.esc(proj.liveUrl || '')}"></div>
+            <div class="form-field"><label>Order</label><input type="number" name="order" value="${proj.order || 1}"></div>
+            <div class="form-field"><label>Featured</label><select name="featured">
+              <option value="true" ${proj.featured ? 'selected' : ''}>Yes</option>
+              <option value="false" ${!proj.featured ? 'selected' : ''}>No</option></select></div>
+            <div class="form-field"><label>Status</label><select name="status">
+              <option value="draft" ${proj.status === 'draft' ? 'selected' : ''}>Draft</option>
+              <option value="published" ${proj.status === 'published' ? 'selected' : ''}>Published</option>
+            </select></div>
+
+            <h3 style="margin-top:1.5rem;font-size:1rem">Acquisition</h3>
+            <div class="form-field"><label>Available Original</label><select name="acqEnabled">
+              <option value="false" ${!acq.enabled ? 'selected' : ''}>No</option>
+              <option value="true" ${acq.enabled ? 'selected' : ''}>Yes — Available Original</option>
+            </select></div>
+            <div class="form-field"><label>Acquisition Status</label><select name="acqStatus">
+              <option value="regular" ${acq.status === 'regular' ? 'selected' : ''}>Regular</option>
+              <option value="available" ${acq.status === 'available' ? 'selected' : ''}>Available</option>
+              <option value="acquired" ${acq.status === 'acquired' ? 'selected' : ''}>Acquired</option>
+            </select></div>
+            <div class="form-field"><label>Price (₦ NGN)</label><input name="priceNGN" value="${window.Utils.esc(acq.priceNGN || '')}"></div>
+            <div class="form-field"><label>Price ($ USD)</label><input name="priceUSD" value="${window.Utils.esc(acq.priceUSD || '')}"></div>
+            <div class="form-field"><label>Acquisition Description</label><textarea name="acqDesc" rows="2">${window.Utils.esc(acq.description || '')}</textarea></div>
+            <div class="form-field"><label>Customisation Available</label><select name="acqCustom">
+              <option value="false" ${!acq.customisable ? 'selected' : ''}>No</option>
+              <option value="true" ${acq.customisable ? 'selected' : ''}>Yes</option>
+            </select></div>
+
+            <div class="quick-actions" style="margin-bottom:0">
+              <button class="btn btn--primary" type="submit" id="save-proj-btn">Save Project</button>
+              <button class="btn btn--outline" type="button" id="cancel">Cancel</button>
+            </div>
+          </form>
+        </div>
+      `;
+
+      // File Upload Bindings
+      const coverUrlInput = root.querySelector('#proj-cover-url');
+      const coverUploadInput = root.querySelector('#proj-cover-upload');
+      const coverPreview = root.querySelector('#proj-cover-preview');
+      const coverClearBtn = root.querySelector('#proj-cover-clear');
+      window.Utils.setupFileUpload(coverUploadInput, coverUrlInput, (url) => {
+        coverPreview.src = url; coverPreview.style.display = 'block'; coverClearBtn.style.display = 'inline-block';
+      });
+      coverClearBtn.addEventListener('click', () => {
+        coverUrlInput.value = ''; coverPreview.src = ''; coverPreview.style.display = 'none'; coverClearBtn.style.display = 'none';
+      });
+
+      const docUrlInput = root.querySelector('#proj-doc-url');
+      const docUploadInput = root.querySelector('#proj-doc-upload');
+      const docClearBtn = root.querySelector('#proj-doc-clear');
+      window.Utils.setupFileUpload(docUploadInput, docUrlInput, () => {
+        docClearBtn.style.display = 'inline-block';
+      });
+      docClearBtn.addEventListener('click', () => {
+        docUrlInput.value = ''; docClearBtn.style.display = 'none';
+      });
+
+      const galleryUploadInput = root.querySelector('#proj-gallery-upload');
+      const galleryTextarea = root.querySelector('#proj-gallery-textarea');
+      const galleryClearBtn = root.querySelector('#proj-gallery-clear');
+
+      galleryUploadInput.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files);
+        if (!files.length) return;
+        let existing = galleryTextarea.value.split('\n').filter(Boolean);
+        for (const file of files) {
+          try {
+            const formData = new FormData();
+            formData.append('file', file);
+            const token = localStorage.getItem('p3_token');
+            const res = await fetch('https://p3ntagon-backend.onrender.com/api/upload', {
+              method: 'POST',
+              headers: { 'Authorization': `Bearer ${token}` },
+              body: formData
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error);
+            existing.push(data.url);
+          } catch (err) {
+            window.Utils.toast('Failed to upload one of the gallery images', 'error');
+          }
+        }
+        galleryTextarea.value = existing.join('\n');
+        window.Utils.toast(`Added ${files.length} gallery image(s)`, 'success');
+      });
+
+      galleryClearBtn.addEventListener('click', () => {
+        if(confirm('Clear all gallery images?')) galleryTextarea.value = '';
+      });
+
+      root.querySelector('#cancel').addEventListener('click', renderProjects);
+
+      root.querySelector('#proj-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = root.querySelector('#save-proj-btn');
+        btn.textContent = 'Saving...';
+        btn.disabled = true;
+        const f = e.target;
+        const payload = {
+          title: f.title.value.trim(),
+          slug: f.slug.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-'),
+          categoryId: f.categoryId.value,
+          shortDescription: f.shortDescription.value.trim(),
+          description: f.description.value.trim(),
+          cover: f.cover.value.trim(),
+          gallery: f.gallery.value.split('\n').map(s => s.trim()).filter(Boolean),
+          tools: f.tools.value.trim(),
+          type: f.type.value.trim(),
+          date: f.date.value,
+          liveUrl: f.liveUrl.value.trim(),
+          projectDocument: f.projectDocument.value.trim(),
+          featured: f.featured.value === 'true',
+          status: f.status.value,
+          order: Number(f.order.value) || 1,
+          acquisition: {
+            enabled: f.acqEnabled.value === 'true',
+            status: f.acqStatus.value,
+            priceNGN: f.priceNGN.value.trim(),
+            priceUSD: f.priceUSD.value.trim(),
+            description: f.acqDesc.value.trim(),
+            customisable: f.acqCustom.value === 'true'
+          }
+        };
+
+        try {
+          const token = localStorage.getItem('p3_token');
+          const url = id ? `https://p3ntagon-backend.onrender.com/api/projects/${id}` : 'https://p3ntagon-backend.onrender.com/api/projects';
+          const method = id ? 'PUT' : 'POST';
+          const saveRes = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify(payload)
+          });
+          if (!saveRes.ok) throw new Error('Failed to save project');
+          window.Utils.toast('Project saved.', 'success');
+          renderProjects();
+        } catch (err) {
+          window.Utils.toast(err.message, 'error');
+          btn.textContent = 'Save Project';
+          btn.disabled = false;
+        }
+      });
+    } catch (err) {
+      root.innerHTML = `<div class="panel"><div class="admin-empty">Error loading editor: ${err.message}</div></div>`;
+    }
   }
 
   // ============================================================
