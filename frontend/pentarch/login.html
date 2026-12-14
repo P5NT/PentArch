@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sign In — The PentArch</title>
+  <link rel="icon" href="../images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -32,18 +33,77 @@
         </div>
         <div id="login-error" class="form-error" role="alert" style="display:none"></div>
         <button type="submit" class="btn btn--primary" style="width:100%">Sign In</button>
-        <p class="muted" style="font-size:.78rem;text-align:center;margin-top:1rem">
-          Frontend demonstration only. Credentials are not production-secure.<br>
-          Default: <code>p3ntagon</code> / <code>p3ntArch</code>
-        </p>
+        
       </form>
       <a href="../index.html" class="muted" style="display:block;text-align:center;margin-top:1.5rem;font-size:.85rem">← Back to site</a>
     </div>
   </main>
-  <script src="../js/config.js"></script>
+   <script src="../js/config.js"></script>
   <script src="../js/storage.js"></script>
   <script src="../js/data.js"></script>
   <script src="../js/utils.js"></script>
-  <script src="../js/pentarch-auth.js"></script>
+    
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const form = document.getElementById('login-form');
+      const err = document.getElementById('login-error');
+      const btn = form.querySelector('button[type="submit"]');
+
+      // Password visibility toggle
+      const toggle = document.querySelector('[data-pw-toggle]');
+      const pw = document.getElementById('password');
+      toggle?.addEventListener('click', () => {
+        const isText = pw.type === 'text';
+        pw.type = isText ? 'password' : 'text';
+        toggle.textContent = isText ? '👁' : '🙈';
+        toggle.setAttribute('aria-label', isText ? 'Show password' : 'Hide password');
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = form.username.value.trim();
+        const password = form.password.value;
+        
+        err.style.display = 'none';
+        btn.textContent = 'Signing In...';
+        btn.disabled = true;
+
+        if (!username || !password) {
+          err.textContent = 'Please enter both username and password.';
+          err.style.display = 'block';
+          btn.textContent = 'Sign In';
+          btn.disabled = false;
+          return;
+        }
+
+        try {
+          // Talk to the real backend!
+          const response = await fetch('http://localhost:5000/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || 'Login failed');
+          }
+
+          // Success! Save the JWT token to local storage
+          localStorage.setItem('p3_token', data.token);
+          
+          // Redirect to dashboard
+          window.location.href = 'dashboard.html';
+
+        } catch (error) {
+          err.textContent = error.message;
+          err.style.display = 'block';
+          btn.textContent = 'Sign In';
+          btn.disabled = false;
+        }
+      });
+    });
+  </script>
 </body>
 </html>

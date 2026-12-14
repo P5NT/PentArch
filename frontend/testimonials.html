@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Testimonials — P3ntagon</title>
+   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -64,15 +65,19 @@
   <script src="js/utils.js"></script>
   <script src="js/theme.js"></script>
   <script src="js/menu.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    <script>
+    document.addEventListener('DOMContentLoaded', async () => {
       window.Theme.init();
       try {
-        window.Storage.seed();
-        const testimonials = window.Data.testimonials().filter(t => t.status === 'published');
+        const res = await fetch('http://localhost:5000/api/testimonials');
+        const testimonials = await res.json();
+        
+        // Filter only published
+        const published = testimonials.filter(t => t.status === 'published').sort((a, b) => (a.order || 0) - (b.order || 0));
+        
         const grid = document.getElementById('testimonials-grid');
         
-        if (testimonials.length === 0) {
+        if (published.length === 0) {
           grid.innerHTML = `
             <div class="empty-state" style="grid-column:1/-1; padding: 3rem; text-align: center;">
               <h3>No Testimonials Yet</h3>
@@ -81,7 +86,7 @@
           return;
         }
 
-        grid.innerHTML = testimonials.map(t => `
+        grid.innerHTML = published.map(t => `
           <article class="card testimonial-card">
             ${t.image ? `<img class="testimonial-card__img" src="${t.image}" alt="Testimonial" loading="lazy">` : ''}
             ${t.review ? `<p class="testimonial-card__quote">“${t.review}”</p>` : ''}
@@ -89,7 +94,9 @@
             ${t.date ? `<div class="muted" style="font-size:.8rem">${window.Utils.formatDate(t.date)}</div>` : ''}
           </article>
         `).join('');
-      } catch(e) { console.error(e); }
+      } catch (err) {
+        console.error(err);
+      }
     });
   </script>
 </body>

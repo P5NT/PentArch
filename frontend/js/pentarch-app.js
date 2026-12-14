@@ -62,73 +62,93 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================================
   //   OVERVIEW
   // ============================================================
-  function renderOverview() {
+     async function renderOverview() {
     title.textContent = 'Office Overview';
-    const projects = window.Data.projects();
-    const services = window.Data.services();
-    const testimonials = window.Data.testimonials();
-    const contacts = window.Data.contacts();
+    root.innerHTML = `<div class="panel"><p class="muted">Loading overview...</p></div>`;
 
-    const stats = [
-      ['Total Projects', projects.length],
-      ['Published', projects.filter(p => p.status === 'published').length],
-      ['Drafts', projects.filter(p => p.status === 'draft').length],
-      ['Available Originals', projects.filter(p => p.acquisition?.enabled && p.acquisition?.status === 'available').length],
-      ['Acquired', projects.filter(p => p.acquisition?.status === 'acquired').length],
-      ['Active Services', services.filter(s => s.active).length],
-      ['Published Testimonials', testimonials.filter(t => t.status === 'published').length],
-      ['Visible Contacts', contacts.filter(c => c.visible).length]
-    ];
+    try {
+      const [projectsRes, servicesRes, testimonialsRes, contactsRes] = await Promise.all([
+        fetch('http://localhost:5000/api/projects'),
+        fetch('http://localhost:5000/api/services'),
+        fetch('http://localhost:5000/api/testimonials'),
+        fetch('http://localhost:5000/api/contacts')
+      ]);
 
-    root.innerHTML = `
-      <div class="stat-grid">
-        ${stats.map(([label, val]) => `
-          <div class="stat-card">
-            <div class="stat-card__label">${label}</div>
-            <div class="stat-card__value">${val}</div>
-          </div>`).join('')}
-      </div>
+      // Safety check: Did the API actually return an array?
+      const projects = await projectsRes.json();
+      const services = await servicesRes.json();
+      const testimonials = await testimonialsRes.json();
+      const contacts = await contactsRes.json();
 
-      <div class="quick-actions">
-        <button class="btn btn--primary btn--sm" data-quick="project">+ New Project</button>
-        <button class="btn btn--outline btn--sm" data-quick="service">+ New Service</button>
-        <button class="btn btn--outline btn--sm" data-quick="profile">Edit Profile</button>
-        <button class="btn btn--outline btn--sm" data-quick="settings">Website Settings</button>
-      </div>
+      if (!Array.isArray(projects) || !Array.isArray(services) || !Array.isArray(testimonials) || !Array.isArray(contacts)) {
+        throw new Error("Invalid data received from the server. Check backend logs.");
+      }
 
-      <div class="panel">
-        <h2>Recent Projects</h2>
-        ${projects.length ? `
-          <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead><tr><th>Title</th><th>Category</th><th>Status</th><th>Featured</th></tr></thead>
-              <tbody>
-                ${projects.slice(0, 6).map(p => `
-                  <tr><td>${window.Utils.esc(p.title)}</td>
-                  <td>${window.Utils.esc(catName(p.category))}</td>
-                  <td>${p.status}</td>
-                  <td>${p.featured ? '★' : '—'}</td></tr>`).join('')}
-              </tbody>
-            </table>
-          </div>` : `<div class="admin-empty">No projects yet. Create your first one.</div>`}
-      </div>
+      const stats = [
+        ['Total Projects', projects.length],
+        ['Published', projects.filter(p => p.status === 'published').length],
+        ['Drafts', projects.filter(p => p.status === 'draft').length],
+        ['Available Originals', projects.filter(p => p.acqEnabled && p.acqStatus === 'available').length],
+        ['Acquired', projects.filter(p => p.acqStatus === 'acquired').length],
+        ['Active Services', services.filter(s => s.active).length],
+        ['Published Testimonials', testimonials.filter(t => t.status === 'published').length],
+        ['Visible Contacts', contacts.filter(c => c.visible).length]
+      ];
 
-      <div class="panel">
-        <h2>Data & Backup</h2>
-        <p class="muted" style="font-size:.88rem">Export a full backup of portfolio content. Media files are stored separately in IndexedDB.</p>
-        <div class="quick-actions" style="margin-top:1rem;margin-bottom:0">
-          <button class="btn btn--outline btn--sm" data-export>Export JSON</button>
-          <a class="btn btn--ghost btn--sm" href="#data">Manage Data →</a>
+      root.innerHTML = `
+        <div class="stat-grid">
+          ${stats.map(([label, val]) => `
+            <div class="stat-card">
+              <div class="stat-card__label">${label}</div>
+              <div class="stat-card__value">${val}</div>
+            </div>`).join('')}
         </div>
-      </div>
-    `;
 
-    root.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', () => {
-      const map = { project: '#projects', service: '#services', profile: '#profile', settings: '#settings' };
-      location.hash = map[b.dataset.quick];
-    }));
+        <div class="quick-actions">
+          <button class="btn btn--primary btn--sm" data-quick="project">+ New Project</button>
+          <button class="btn btn--outline btn--sm" data-quick="service">+ New Service</button>
+          <button class="btn btn--outline btn--sm" data-quick="profile">Edit Profile</button>
+          <button class="btn btn--outline btn--sm" data-quick="settings">Website Settings</button>
+        </div>
 
-    root.querySelector('[data-export]')?.addEventListener('click', exportJSON);
+        <div class="panel">
+          <h2>Recent Projects</h2>
+          ${projects.length ? `
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr><th>Title</th><th>Category</th><th>Status</th><th>Featured</th></tr></thead>
+                <tbody>
+                  ${projects.slice(0, 6).map(p => `
+                    <tr>
+                      <td>${window.Utils.esc(p.title)}</td>
+                      <td>${p.category ? window.Utils.esc(p.category.name) : '—'}</td>
+                      <td>${p.status}</td>
+                      <td>${p.featured ? '★' : '—'}</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>` : `<div class="admin-empty">No projects yet. Create your first one.</div>`}
+        </div>
+
+        <div class="panel">
+          <h2>Data & Backup</h2>
+          <p class="muted" style="font-size:.88rem">Export a full backup of portfolio content. Media files are stored separately in IndexedDB.</p>
+          <div class="quick-actions" style="margin-top:1rem;margin-bottom:0">
+            <button class="btn btn--outline btn--sm" data-export>Export JSON</button>
+            <a class="btn btn--ghost btn--sm" href="#data">Manage Data →</a>
+          </div>
+        </div>
+      `;
+
+      root.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', () => {
+        const map = { project: '#projects', service: '#services', profile: '#profile', settings: '#settings' };
+        location.hash = map[b.dataset.quick];
+      }));
+
+      root.querySelector('[data-export]')?.addEventListener('click', exportJSON);
+    } catch (err) {
+      root.innerHTML = `<div class="panel"><div class="admin-empty">Error loading dashboard: ${err.message}</div></div>`;
+    }
   }
 
   function catName(id) {
@@ -138,367 +158,433 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================================
   //   PROFILE
   // ============================================================
-     function renderProfile() {
+     async function renderProfile() {
     title.textContent = 'Profile Management';
-    const p = window.Data.profile();
-    
-    // Check if photo exists
-    const hasPhoto = p.photo && p.photo.trim() !== '';
-    
-    root.innerHTML = `
-      <div class="panel">
-        <h2>Public Profile</h2>
-        <form id="profile-form" class="stack">
-          <div class="form-field"><label>Name</label><input name="name" value="${window.Utils.esc(p.name || '')}"></div>
-          <div class="form-field"><label>Professional Identity</label><input name="identity" value="${window.Utils.esc(p.identity || '')}"></div>
-          <div class="form-field"><label>Professional Title</label><input name="title" value="${window.Utils.esc(p.title || '')}"></div>
-          <div class="form-field"><label>Tagline</label><input name="tagline" value="${window.Utils.esc(p.tagline || '')}"></div>
-          <div class="form-field"><label>Hero Description</label><textarea name="description" rows="4">${window.Utils.esc(p.description || '')}</textarea></div>
-          
-          <div class="form-field">
-            <label>Profile Photo</label>
-            <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
-               <input name="photo" id="profile-photo-url" value="${window.Utils.esc(p.photo || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
-               <input type="file" id="profile-photo-upload" accept="image/*" style="display:none">
-               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('profile-photo-upload').click()">Upload</button>
-               <button type="button" class="btn btn--ghost btn--sm" id="profile-photo-clear" style="color:#b3261e; ${!hasPhoto ? 'display:none' : ''}">Remove</button>
+    root.innerHTML = `<div class="panel"><p class="muted">Loading profile...</p></div>`;
+
+    try {
+      // 1. Fetch profile from API
+      const res = await fetch('http://localhost:5000/api/profile');
+      const p = await res.json();
+      
+      const hasPhoto = p.photo && p.photo.trim() !== '';
+
+      root.innerHTML = `
+        <div class="panel">
+          <h2>Public Profile</h2>
+          <form id="profile-form" class="stack">
+            <div class="form-field"><label>Name</label><input name="name" value="${window.Utils.esc(p.name || '')}"></div>
+            <div class="form-field"><label>Professional Identity</label><input name="identity" value="${window.Utils.esc(p.identity || '')}"></div>
+            <div class="form-field"><label>Professional Title</label><input name="title" value="${window.Utils.esc(p.title || '')}"></div>
+            <div class="form-field"><label>Tagline</label><input name="tagline" value="${window.Utils.esc(p.tagline || '')}"></div>
+            <div class="form-field"><label>Hero Description</label><textarea name="description" rows="4">${window.Utils.esc(p.description || '')}</textarea></div>
+            
+            <div class="form-field">
+              <label>Profile Photo</label>
+              <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
+                 <input name="photo" id="profile-photo-url" value="${window.Utils.esc(p.photo || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
+                 <input type="file" id="profile-photo-upload" accept="image/*" style="display:none">
+                 <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('profile-photo-upload').click()">Upload</button>
+                 <button type="button" class="btn btn--ghost btn--sm" id="profile-photo-clear" style="color:#b3261e; ${!hasPhoto ? 'display:none' : ''}">Remove</button>
+              </div>
+              <img id="profile-photo-preview" src="${window.Utils.esc(p.photo || '')}" style="width:100px;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--border);${!hasPhoto ? 'display:none' : ''}">
             </div>
-            <img id="profile-photo-preview" src="${window.Utils.esc(p.photo || '')}" style="width:100px;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--border);${!hasPhoto ? 'display:none' : ''}">
-          </div>
 
-          <div class="form-field"><label>Specialisations (one per line)</label>
-            <textarea name="specialisations" rows="4">${(p.specialisations || []).join('\n')}</textarea>
-          </div>
-          <button class="btn btn--primary" type="submit">Save Profile</button>
-        </form>
-      </div>
-    `;
+            <div class="form-field"><label>Specialisations (one per line)</label>
+              <textarea name="specialisations" rows="4">${(p.specialisations || []).join('\n')}</textarea>
+            </div>
+            <button class="btn btn--primary" type="submit" id="save-profile-btn">Save Profile</button>
+          </form>
+        </div>
+      `;
 
-    const photoUrlInput = root.querySelector('#profile-photo-url');
-    const photoUploadInput = root.querySelector('#profile-photo-upload');
-    const photoPreview = root.querySelector('#profile-photo-preview');
-    const clearBtn = root.querySelector('#profile-photo-clear');
-    
-    // Upload logic
-    window.Utils.setupFileUpload(photoUploadInput, photoUrlInput, (dataUrl) => {
-      photoPreview.src = dataUrl;
-      photoPreview.style.display = 'block';
-      clearBtn.style.display = 'inline-block';
-    });
-
-    // Clear logic
-    clearBtn.addEventListener('click', () => {
-      photoUrlInput.value = '';
-      photoPreview.src = '';
-      photoPreview.style.display = 'none';
-      clearBtn.style.display = 'none';
-    });
-
-    root.querySelector('#profile-form').addEventListener('submit', e => {
-      e.preventDefault();
-      const f = e.target;
-      window.Data.saveProfile({
-        ...p,
-        name: f.name.value.trim(),
-        identity: f.identity.value.trim(),
-        title: f.title.value.trim(),
-        tagline: f.tagline.value.trim(),
-        description: f.description.value.trim(),
-        photo: f.photo.value.trim(),
-        specialisations: f.specialisations.value.split('\n').map(s => s.trim()).filter(Boolean)
+      // Bind file uploads (using your existing Utils function)
+      const photoUrlInput = root.querySelector('#profile-photo-url');
+      const photoUploadInput = root.querySelector('#profile-photo-upload');
+      const photoPreview = root.querySelector('#profile-photo-preview');
+      const clearBtn = root.querySelector('#profile-photo-clear');
+      
+      window.Utils.setupFileUpload(photoUploadInput, photoUrlInput, (dataUrl) => {
+        photoPreview.src = dataUrl;
+        photoPreview.style.display = 'block';
+        clearBtn.style.display = 'inline-block';
       });
-      window.Utils.toast('Profile saved.', 'success');
-    });
-  }
+
+      clearBtn.addEventListener('click', () => {
+        photoUrlInput.value = '';
+        photoPreview.src = '';
+        photoPreview.style.display = 'none';
+        clearBtn.style.display = 'none';
+      });
+
+      // Handle Form Submission via API
+      root.querySelector('#profile-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = root.querySelector('#save-profile-btn');
+        btn.textContent = 'Saving...';
+        btn.disabled = true;
+
+        const f = e.target;
+        const payload = {
+          name: f.name.value.trim(),
+          identity: f.identity.value.trim(),
+          title: f.title.value.trim(),
+          tagline: f.tagline.value.trim(),
+          description: f.description.value.trim(),
+          photo: f.photo.value.trim(),
+          specialisations: f.specialisations.value.split('\n').map(s => s.trim()).filter(Boolean)
+        };
+
+        try {
+          const token = localStorage.getItem('p3_token');
+          const putRes = await fetch('http://localhost:5000/api/profile', {
+            method: 'PUT',
+            headers: { 
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (!putRes.ok) throw new Error('Failed to save profile');
+          
+          window.Utils.toast('Profile updated in database!', 'success');
+        } catch (err) {
+          window.Utils.toast(err.message, 'error');
+        } finally {
+          btn.textContent = 'Save Profile';
+          btn.disabled = false;
+        }
+      });
+
+    } catch (err) {
+      root.innerHTML = `<div class="panel"><div class="admin-empty">Failed to load profile: ${err.message}</div></div>`;
+    }
+  }``
 
   // ============================================================
   //   ABOUT
   // ============================================================
-   function renderAbout() {
+     async function renderAbout() {
     title.textContent = 'About Management';
-    const a = window.Data.about();
-    root.innerHTML = `
-      <div class="panel">
-        <h2>About Section</h2>
-        <form id="about-form" class="stack">
-          <div class="form-field"><label>Heading</label><input name="heading" value="${window.Utils.esc(a.heading || '')}"></div>
-          <div class="form-field"><label>Biography</label><textarea name="biography" rows="4">${window.Utils.esc(a.biography || '')}</textarea></div>
-          <div class="form-field"><label>Professional Background</label><textarea name="background" rows="4">${window.Utils.esc(a.background || '')}</textarea></div>
-          <div class="form-field"><label>Creative Philosophy</label><textarea name="philosophy" rows="3">${window.Utils.esc(a.philosophy || '')}</textarea></div>
-          
-          <div class="form-field">
-            <label>Résumé / CV</label>
-            <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
-               <input name="resumeUrl" id="resume-url" value="${window.Utils.esc(a.resumeUrl || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
-               <input type="file" id="resume-upload" accept=".pdf,.doc,.docx" style="display:none">
-               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('resume-upload').click()">Upload File</button>
-               <button type="button" class="btn btn--ghost btn--sm" id="clear-resume-btn" style="color: #b3261e;">Remove</button>
+    root.innerHTML = `<div class="panel"><p class="muted">Loading...</p></div>`;
+
+    try {
+      const res = await fetch('http://localhost:5000/api/about');
+      const a = await res.json();
+      
+      root.innerHTML = `
+        <div class="panel">
+          <h2>About Section</h2>
+          <form id="about-form" class="stack">
+            <div class="form-field"><label>Heading</label><input name="heading" value="${window.Utils.esc(a.heading || '')}"></div>
+            <div class="form-field"><label>Biography</label><textarea name="biography" rows="4">${window.Utils.esc(a.biography || '')}</textarea></div>
+            <div class="form-field"><label>Professional Background</label><textarea name="background" rows="4">${window.Utils.esc(a.background || '')}</textarea></div>
+            <div class="form-field"><label>Creative Philosophy</label><textarea name="philosophy" rows="3">${window.Utils.esc(a.philosophy || '')}</textarea></div>
+            
+            <div class="form-field">
+              <label>Résumé / CV</label>
+              <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
+                 <input name="resumeUrl" id="resume-url" value="${window.Utils.esc(a.resumeUrl || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
+                 <input type="file" id="resume-upload" accept=".pdf,.doc,.docx" style="display:none">
+                 <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('resume-upload').click()">Upload File</button>
+                 <button type="button" class="btn btn--ghost btn--sm" id="clear-resume-btn" style="color: #b3261e; ${!a.resumeUrl ? 'display:none' : ''}">Remove</button>
+              </div>
             </div>
-            <small class="muted">Upload a PDF or Word document.</small>
-          </div>
 
-          <div class="form-field"><label>Published</label><select name="published">
-            <option value="true" ${a.published ? 'selected' : ''}>Yes</option>
-            <option value="false" ${!a.published ? 'selected' : ''}>No</option>
-          </select></div>
-          <button class="btn btn--primary" type="submit">Save About</button>
-        </form>
-      </div>
-    `;
+            <div class="form-field"><label>Published</label><select name="published">
+              <option value="true" ${a.published ? 'selected' : ''}>Yes</option>
+              <option value="false" ${!a.published ? 'selected' : ''}>No</option>
+            </select></div>
+            <button class="btn btn--primary" type="submit" id="save-about-btn">Save About</button>
+          </form>
+        </div>
+      `;
 
-    // Bind the file upload for the CV
-    const resumeUrlInput = root.querySelector('#resume-url');
-    const resumeUploadInput = root.querySelector('#resume-upload');
-    const clearResumeBtn = root.querySelector('#clear-resume-btn');
-    
-    window.Utils.setupFileUpload(resumeUploadInput, resumeUrlInput, () => {
-      window.Utils.toast('CV uploaded successfully', 'success');
-    });
-
-    // Clear button logic
-    clearResumeBtn.addEventListener('click', () => {
-      if(confirm('Are you sure you want to remove the current CV?')) {
-        resumeUrlInput.value = '';
-        window.Utils.toast('CV removed. Remember to click "Save About".', 'info');
-      }
-    });
-
-    root.querySelector('#about-form').addEventListener('submit', e => {
-      e.preventDefault();
-      const f = e.target;
-      window.Data.saveAbout({
-        ...a,
-        heading: f.heading.value.trim(),
-        biography: f.biography.value.trim(),
-        background: f.background.value.trim(),
-        philosophy: f.philosophy.value.trim(),
-        resumeUrl: f.resumeUrl.value.trim(), // This will now contain the uploaded file data URL
-        published: f.published.value === 'true'
+      const resumeUrlInput = root.querySelector('#resume-url');
+      const resumeUploadInput = root.querySelector('#resume-upload');
+      const clearResumeBtn = root.querySelector('#clear-resume-btn');
+      
+      window.Utils.setupFileUpload(resumeUploadInput, resumeUrlInput, () => {
+        clearResumeBtn.style.display = 'inline-block';
+        window.Utils.toast('CV uploaded successfully', 'success');
       });
-      window.Utils.toast('About section saved.', 'success');
-    });
+
+      clearResumeBtn.addEventListener('click', () => {
+        if(confirm('Are you sure you want to remove the current CV?')) {
+          resumeUrlInput.value = '';
+          clearResumeBtn.style.display = 'none';
+          window.Utils.toast('CV removed. Remember to click "Save About".', 'info');
+        }
+      });
+
+      root.querySelector('#about-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = root.querySelector('#save-about-btn');
+        btn.textContent = 'Saving...';
+        btn.disabled = true;
+
+        const f = e.target;
+        const payload = {
+          heading: f.heading.value.trim(),
+          biography: f.biography.value.trim(),
+          background: f.background.value.trim(),
+          philosophy: f.philosophy.value.trim(),
+          resumeUrl: f.resumeUrl.value.trim(),
+          published: f.published.value === 'true'
+        };
+
+        try {
+          const token = localStorage.getItem('p3_token');
+          const putRes = await fetch('http://localhost:5000/api/about', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify(payload)
+          });
+          if (!putRes.ok) throw new Error('Failed to save');
+          window.Utils.toast('About section saved.', 'success');
+        } catch (err) {
+          window.Utils.toast(err.message, 'error');
+        } finally {
+          btn.textContent = 'Save About';
+          btn.disabled = false;
+        }
+      });
+    } catch (err) {
+      root.innerHTML = `<div class="panel"><div class="admin-empty">Error: ${err.message}</div></div>`;
+    }
   }
 
   // ============================================================
   //   SERVICES
   // ============================================================
-  function renderServices() {
+    async function renderServices() {
     title.textContent = 'Services Management';
-    const list = window.Data.services().sort((a, b) => (a.order || 0) - (b.order || 0));
-    root.innerHTML = `
-      <div class="quick-actions">
-        <button class="btn btn--primary btn--sm" id="add-service">+ Add Service</button>
-      </div>
-      <div class="panel">
-        <h2>All Services</h2>
-        ${list.length ? `
-          <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead><tr><th>Name</th><th>Starting Price</th><th>Active</th><th>Order</th><th></th></tr></thead>
-              <tbody>
-                ${list.map(s => `
-                  <tr>
-                    <td>${window.Utils.esc(s.name)}</td>
-                    <td>${window.Utils.esc(s.startingPrice || '—')}</td>
-                    <td>${s.active ? '✓' : '—'}</td>
-                    <td>${s.order || 0}</td>
-                    <td>
-                      <button class="btn btn--ghost btn--sm" data-edit="${s.id}">Edit</button>
-                      <button class="btn btn--ghost btn--sm" data-del="${s.id}">Delete</button>
-                    </td>
-                  </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>` : `<div class="admin-empty">No services yet.</div>`}
-      </div>
-    `;
-
-    root.querySelector('#add-service').addEventListener('click', () => editService(null));
-
-    root.querySelectorAll('[data-edit]').forEach(b =>
-      b.addEventListener('click', () => editService(b.dataset.edit)));
-    root.querySelectorAll('[data-del]').forEach(b =>
-      b.addEventListener('click', () => {
-        if (!confirm('Delete this service?')) return;
-        window.Data.saveServices(window.Data.services().filter(s => s.id !== b.dataset.del));
-        window.Utils.toast('Service deleted.', 'success');
+    root.innerHTML = `<div class="panel"><p class="muted">Loading...</p></div>`;
+    try {
+      const res = await fetch('http://localhost:5000/api/services');
+      const list = await res.json();
+      root.innerHTML = `
+        <div class="quick-actions"><button class="btn btn--primary btn--sm" id="add-service">+ Add Service</button></div>
+        <div class="panel"><h2>All Services</h2>
+          ${list.length ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Name</th><th>Starting Price</th><th>Active</th><th>Order</th><th></th></tr></thead><tbody>${list.map(s => `<tr><td>${window.Utils.esc(s.name)}</td><td>${window.Utils.esc(s.startingPrice || '—')}</td><td>${s.active ? '✓' : '—'}</td><td>${s.order || 0}</td><td><button class="btn btn--ghost btn--sm" data-edit="${s.id}">Edit</button><button class="btn btn--ghost btn--sm" data-del="${s.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="admin-empty">No services yet.</div>`}
+        </div>`;
+      
+      root.querySelector('#add-service').addEventListener('click', () => editService(null));
+      root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editService(b.dataset.edit)));
+      root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+        if (!confirm('Delete?')) return;
+        await fetch(`http://localhost:5000/api/services/${b.dataset.del}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` } });
         renderServices();
       }));
+    } catch (e) { root.innerHTML = `<p>Error: ${e.message}</p>`; }
   }
 
-    function editService(id) {
-    const all = window.Data.services();
-    const svc = id ? all.find(s => s.id === id) : { 
-      name: '', shortDescription: '', description: '', image: '', startingPrice: '', 
-      active: true, order: all.length + 1, whatsappMessage: '' 
-    };
-    
+  async function editService(id) {
+    let svc = { name: '', shortDescription: '', description: '', image: '', startingPrice: '', whatsappMessage: '', active: true, order: 1 };
+    if (id) {
+      const res = await fetch('http://localhost:5000/api/services');
+      svc = (await res.json()).find(s => s.id === id);
+    }
     const hasImage = svc.image && svc.image.trim() !== '';
-    
     root.innerHTML = `
-      <div class="panel">
-        <h2>${id ? 'Edit' : 'Add'} Service</h2>
+      <div class="panel"><h2>${id ? 'Edit' : 'Add'} Service</h2>
         <form id="svc-form" class="stack">
           <div class="form-field"><label>Name</label><input name="name" value="${window.Utils.esc(svc.name)}" required></div>
           <div class="form-field"><label>Short Description</label><textarea name="shortDescription" rows="2">${window.Utils.esc(svc.shortDescription || '')}</textarea></div>
           <div class="form-field"><label>Detailed Description</label><textarea name="description" rows="4">${window.Utils.esc(svc.description || '')}</textarea></div>
-          
           <div class="form-field">
-            <label>Service Image / Icon</label>
+            <label>Service Image</label>
             <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
                <input name="image" id="svc-img-url" value="${window.Utils.esc(svc.image || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
                <input type="file" id="svc-img-upload" accept="image/*" style="display:none">
                <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('svc-img-upload').click()">Upload</button>
                <button type="button" class="btn btn--ghost btn--sm" id="svc-img-clear" style="color:#b3261e; ${!hasImage ? 'display:none' : ''}">Remove</button>
             </div>
-             <img id="svc-img-preview" src="${window.Utils.esc(svc.image || '')}" style="max-width:100%;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--border);${!hasImage ? 'display:none' : ''}">
+            <img id="svc-img-preview" src="${window.Utils.esc(svc.image || '')}" style="max-width:100%;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--border);${!hasImage ? 'display:none' : ''}">
           </div>
-
           <div class="form-field"><label>Starting Price</label><input name="startingPrice" value="${window.Utils.esc(svc.startingPrice || '')}"></div>
-          
-          <div class="form-field">
-            <label>Custom WhatsApp Message (Optional)</label>
-            <textarea name="whatsappMessage" rows="3" placeholder="e.g. Hello P3ntagon, I would like to inquire about your Brand Identity service.">${window.Utils.esc(svc.whatsappMessage || '')}</textarea>
-            <small class="muted">If left blank, a default message will be used.</small>
-          </div>
-
-          <div class="form-field"><label>Active</label><select name="active">
-            <option value="true" ${svc.active ? 'selected' : ''}>Yes</option>
-            <option value="false" ${!svc.active ? 'selected' : ''}>No</option></select></div>
+          <div class="form-field"><label>Custom WhatsApp Message</label><textarea name="whatsappMessage" rows="3">${window.Utils.esc(svc.whatsappMessage || '')}</textarea></div>
+          <div class="form-field"><label>Active</label><select name="active"><option value="true" ${svc.active ? 'selected' : ''}>Yes</option><option value="false" ${!svc.active ? 'selected' : ''}>No</option></select></div>
           <div class="form-field"><label>Order</label><input name="order" type="number" value="${svc.order || 1}"></div>
-          <div class="quick-actions" style="margin-bottom:0">
-            <button class="btn btn--primary" type="submit">Save Service</button>
-            <button class="btn btn--outline" type="button" id="cancel">Cancel</button>
-          </div>
+          <div class="quick-actions" style="margin-bottom:0"><button class="btn btn--primary" type="submit">Save</button><button class="btn btn--outline" type="button" id="cancel">Cancel</button></div>
         </form>
-      </div>
-    `;
-
+      </div>`;
+      
     const imgUrlInput = root.querySelector('#svc-img-url');
     const imgUploadInput = root.querySelector('#svc-img-upload');
     const imgPreview = root.querySelector('#svc-img-preview');
     const clearBtn = root.querySelector('#svc-img-clear');
-    
-    window.Utils.setupFileUpload(imgUploadInput, imgUrlInput, (dataUrl) => {
-      imgPreview.src = dataUrl;
-      imgPreview.style.display = 'block';
-      clearBtn.style.display = 'inline-block';
-    });
-
-    clearBtn.addEventListener('click', () => {
-      imgUrlInput.value = '';
-      imgPreview.src = '';
-      imgPreview.style.display = 'none';
-      clearBtn.style.display = 'none';
-    });
+    window.Utils.setupFileUpload(imgUploadInput, imgUrlInput, (dataUrl) => { imgPreview.src = dataUrl; imgPreview.style.display = 'block'; clearBtn.style.display = 'inline-block'; });
+    clearBtn.addEventListener('click', () => { imgUrlInput.value = ''; imgPreview.src = ''; imgPreview.style.display = 'none'; clearBtn.style.display = 'none'; });
 
     root.querySelector('#cancel').addEventListener('click', renderServices);
-
-    root.querySelector('#svc-form').addEventListener('submit', e => {
+    root.querySelector('#svc-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;
-      const updated = {
-        id: svc.id || window.Utils.uid('svc'),
-        name: f.name.value.trim(),
-        shortDescription: f.shortDescription.value.trim(),
-        description: f.description.value.trim(),
-        image: f.image.value.trim(),
-        startingPrice: f.startingPrice.value.trim(),
-        whatsappMessage: f.whatsappMessage.value.trim(),
-        active: f.active.value === 'true',
-        order: Number(f.order.value) || 1
-      };
-      const next = id ? all.map(s => s.id === id ? updated : s) : [...all, updated];
-      window.Data.saveServices(next);
-      window.Utils.toast('Service saved.', 'success');
-      renderServices();
+      const payload = { name: f.name.value.trim(), shortDescription: f.shortDescription.value.trim(), description: f.description.value.trim(), image: f.image.value.trim(), startingPrice: f.startingPrice.value.trim(), whatsappMessage: f.whatsappMessage.value.trim(), active: f.active.value === 'true', order: Number(f.order.value) || 1 };
+      const url = id ? `http://localhost:5000/api/services/${id}` : 'http://localhost:5000/api/services';
+      const method = id ? 'PUT' : 'POST';
+      await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` }, body: JSON.stringify(payload) });
+      window.Utils.toast('Service saved.', 'success'); renderServices();
     });
   }
 
   // ============================================================
   //   PROJECTS
   // ============================================================
-  function renderProjects() {
+    async function renderProjects() {
     title.textContent = 'Projects Management';
-    const list = window.Data.projects().sort((a, b) => (a.order || 0) - (b.order || 0));
-    root.innerHTML = `
-      <div class="quick-actions">
-        <button class="btn btn--primary btn--sm" id="add-project">+ New Project</button>
-      </div>
-      <div class="panel">
-        <h2>All Projects</h2>
-        ${list.length ? `
-          <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead><tr><th>Title</th><th>Category</th><th>Status</th><th>Featured</th><th>Acquisition</th><th></th></tr></thead>
-              <tbody>
-                ${list.map(p => `
-                  <tr>
-                    <td>${window.Utils.esc(p.title)}</td>
-                    <td>${window.Utils.esc(catName(p.category))}</td>
-                    <td>${p.status}</td>
-                    <td>${p.featured ? '★' : '—'}</td>
-                    <td>${p.acquisition?.enabled ? p.acquisition.status : 'regular'}</td>
-                    <td>
-                      <button class="btn btn--ghost btn--sm" data-edit="${p.id}">Edit</button>
-                      <button class="btn btn--ghost btn--sm" data-dup="${p.id}">Duplicate</button>
-                      <button class="btn btn--ghost btn--sm" data-del="${p.id}">Delete</button>
-                    </td>
-                  </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>` : `<div class="admin-empty">No projects yet.</div>`}
-      </div>
-    `;
+    root.innerHTML = `<div class="panel"><p class="muted">Loading projects...</p></div>`;
 
-    root.querySelector('#add-project').addEventListener('click', () => editProject(null));
+    try {
+      const res = await fetch('http://localhost:5000/api/projects');
+      const list = await res.json();
+      list.sort((a, b) => (a.order || 0) - (b.order || 0));
 
-    root.querySelectorAll('[data-edit]').forEach(b =>
-      b.addEventListener('click', () => editProject(b.dataset.edit)));
+      root.innerHTML = `
+        <div class="quick-actions">
+          <button class="btn btn--primary btn--sm" id="add-project">+ New Project</button>
+        </div>
+        <div class="panel">
+          <h2>All Projects</h2>
+          ${list.length ? `
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr><th>Title</th><th>Category</th><th>Status</th><th>Featured</th><th>Acquisition</th><th></th></tr></thead>
+                <tbody>
+                  ${list.map(p => `
+                    <tr>
+                      <td>${window.Utils.esc(p.title)}</td>
+                      <td>${p.category ? window.Utils.esc(p.category.name) : '—'}</td>
+                      <td>${p.status}</td>
+                      <td>${p.featured ? '★' : '—'}</td>
+                      <td>${p.acqEnabled ? p.acqStatus : 'regular'}</td>
+                      <td>
+                        <button class="btn btn--ghost btn--sm" data-edit="${p.id}">Edit</button>
+                        <button class="btn btn--ghost btn--sm" data-dup="${p.id}">Duplicate</button>
+                        <button class="btn btn--ghost btn--sm" data-del="${p.id}">Delete</button>
+                      </td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>` : `<div class="admin-empty">No projects yet.</div>`}
+        </div>
+      `;
 
-    root.querySelectorAll('[data-dup]').forEach(b => b.addEventListener('click', () => {
-      const all = window.Data.projects();
-      const orig = all.find(p => p.id === b.dataset.dup);
-      const copy = { ...orig, id: window.Utils.uid('proj'), title: orig.title + ' (Copy)', slug: orig.slug + '-copy', status: 'draft', featured: false };
-      window.Data.saveProjects([...all, copy]);
-      window.Utils.toast('Project duplicated.', 'success');
-      renderProjects();
-    }));
+      root.querySelector('#add-project').addEventListener('click', () => editProject(null));
+      root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editProject(b.dataset.edit)));
+      
+      // Delete Logic
+      root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+        if (!confirm('Delete this project?')) return;
+        try {
+          const token = localStorage.getItem('p3_token');
+          const delRes = await fetch(`http://localhost:5000/api/projects/${b.dataset.del}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (!delRes.ok) throw new Error('Failed to delete');
+          window.Utils.toast('Project deleted.', 'success');
+          renderProjects();
+        } catch (err) {
+          window.Utils.toast(err.message, 'error');
+        }
+      }));
 
-    root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
-      if (!confirm('Delete this project?')) return;
-      window.Data.saveProjects(window.Data.projects().filter(p => p.id !== b.dataset.del));
-      window.Utils.toast('Project deleted.', 'success');
-      renderProjects();
-    }));
+      // Duplicate Logic
+      root.querySelectorAll('[data-dup]').forEach(b => b.addEventListener('click', async () => {
+        try {
+          const token = localStorage.getItem('p3_token');
+          const orig = list.find(p => p.id === b.dataset.dup);
+          
+          // Create a copy payload
+          const payload = {
+            ...orig,
+            title: orig.title + ' (Copy)',
+            slug: orig.slug + '-copy',
+            status: 'draft',
+            featured: false,
+            categoryId: orig.category?.id || null,
+            acquisition: {
+              enabled: orig.acqEnabled,
+              status: orig.acqStatus,
+              priceNGN: orig.priceNGN,
+              priceUSD: orig.priceUSD,
+              description: orig.acqDescription,
+              customisable: orig.acqCustomisable
+            }
+          };
+          
+          const dupRes = await fetch('http://localhost:5000/api/projects', {
+            method: 'POST',
+            headers: { 
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(payload)
+          });
+          if (!dupRes.ok) throw new Error('Failed to duplicate');
+          window.Utils.toast('Project duplicated.', 'success');
+          renderProjects();
+        } catch (err) {
+          window.Utils.toast(err.message, 'error');
+        }
+      }));
+    } catch (err) {
+      root.innerHTML = `<div class="panel"><div class="admin-empty">Error: ${err.message}</div></div>`;
+    }
   }
 
-    function editProject(id) {
-    const all = window.Data.projects();
-    const cats = window.Data.categories();
-    const proj = id ? all.find(p => p.id === id) : {
-      title: '', slug: '', category: cats[0]?.id || '', shortDescription: '', description: '',
-      cover: '', gallery: [], date: new Date().toISOString().slice(0, 10), tools: '', type: '',
-      liveUrl: '', featured: false, status: 'draft', order: all.length + 1,
+     async function editProject(id) {
+    // 1. Fetch Categories for the dropdown
+    const catsRes = await fetch('http://localhost:5000/api/categories');
+    const cats = await catsRes.json();
+
+    // 2. Fetch project data if editing
+    let proj = {
+      title: '', slug: '', shortDescription: '', description: '', cover: '', gallery: [],
+      date: new Date().toISOString().slice(0, 10), tools: '', type: '', liveUrl: '', 
+      featured: false, status: 'draft', order: 1, categoryId: cats[0]?.id || '',
       acquisition: { enabled: false, status: 'regular', priceNGN: '', priceUSD: '', description: '', customisable: false }
     };
-    const acq = proj.acquisition || {};
+
+    if (id) {
+      const projRes = await fetch(`http://localhost:5000/api/projects`);
+      const allProjs = await projRes.json();
+      const found = allProjs.find(p => p.id === id);
+      if (found) {
+        proj = {
+          ...found,
+          categoryId: found.category?.id || '',
+          date: found.date ? new Date(found.date).toISOString().slice(0,10) : '',
+          acquisition: {
+            enabled: found.acqEnabled,
+            status: found.acqStatus,
+            priceNGN: found.priceNGN || '',
+            priceUSD: found.priceUSD || '',
+            description: found.acqDescription || '',
+            customisable: found.acqCustomisable
+          }
+        };
+      }
+    }
+
+    const acq = proj.acquisition;
     const hasCover = proj.cover && proj.cover.trim() !== '';
 
     root.innerHTML = `
       <div class="panel">
         <h2>${id ? 'Edit' : 'New'} Project</h2>
         <form id="proj-form" class="stack">
-          <!-- ... other fields ... -->
           <div class="form-field"><label>Title</label><input name="title" value="${window.Utils.esc(proj.title)}" required></div>
           <div class="form-field"><label>Slug (URL identifier)</label><input name="slug" value="${window.Utils.esc(proj.slug)}" required></div>
-          <div class="form-field"><label>Category</label><select name="category">
-            ${cats.map(c => `<option value="${c.id}" ${proj.category === c.id ? 'selected' : ''}>${window.Utils.esc(c.name)}</option>`).join('')}
+          <div class="form-field"><label>Category</label><select name="categoryId">
+            ${cats.map(c => `<option value="${c.id}" ${proj.categoryId === c.id ? 'selected' : ''}>${window.Utils.esc(c.name)}</option>`).join('')}
           </select></div>
-          <div class="form-field"><label>Short Description</label><input name="shortDescription" value="${window.Utils.esc(proj.shortDescription || '')}"></div>
-          <div class="form-field"><label>Detailed Description</label><textarea name="description" rows="5">${window.Utils.esc(proj.description || '')}</textarea></div>
+          <div class="form-field"><label>Short Description</label><input name="shortDescription" value="${window.Utils.esc(proj.shortDescription)}"></div>
+          <div class="form-field"><label>Detailed Description</label><textarea name="description" rows="5">${window.Utils.esc(proj.description)}</textarea></div>
           
-          <!-- UPDATED COVER IMAGE -->
           <div class="form-field">
             <label>Cover Image</label>
             <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
@@ -510,18 +596,16 @@ document.addEventListener('DOMContentLoaded', () => {
             <img id="proj-cover-preview" src="${window.Utils.esc(proj.cover || '')}" style="max-width:100%;height:150px;object-fit:cover;border-radius:8px;border:1px solid var(--border);${!hasCover ? 'display:none' : ''}">
           </div>
 
-          <!-- UPDATED GALLERY -->
           <div class="form-field">
             <label>Additional Gallery Images (One per line)</label>
             <textarea name="gallery" id="proj-gallery-textarea" rows="3">${(proj.gallery || []).join('\n')}</textarea>
             <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
               <input type="file" id="proj-gallery-upload" accept="image/*" multiple style="display:none">
               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('proj-gallery-upload').click()">+ Add Images</button>
-              <button type="button" class="btn btn--ghost btn--sm" id="proj-gallery-clear" style="color:#b3261e;">Clear All Gallery Images</button>
+              <button type="button" class="btn btn--ghost btn--sm" id="proj-gallery-clear" style="color:#b3261e;">Clear Gallery</button>
             </div>
           </div>
 
-          <!-- ... rest of fields ... -->
           <div class="form-field"><label>Tools / Technologies</label><input name="tools" value="${window.Utils.esc(proj.tools || '')}"></div>
           <div class="form-field"><label>Project Type</label><input name="type" value="${window.Utils.esc(proj.type || '')}"></div>
           <div class="form-field"><label>Date</label><input type="date" name="date" value="${proj.date || ''}"></div>
@@ -534,7 +618,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <option value="draft" ${proj.status === 'draft' ? 'selected' : ''}>Draft</option>
             <option value="published" ${proj.status === 'published' ? 'selected' : ''}>Published</option>
           </select></div>
-          <!-- ... acquisition fields ... -->
+
           <h3 style="margin-top:1.5rem;font-size:1rem">Acquisition</h3>
           <div class="form-field"><label>Available Original</label><select name="acqEnabled">
             <option value="false" ${!acq.enabled ? 'selected' : ''}>No (Regular project)</option>
@@ -554,14 +638,14 @@ document.addEventListener('DOMContentLoaded', () => {
           </select></div>
 
           <div class="quick-actions" style="margin-bottom:0">
-            <button class="btn btn--primary" type="submit">Save Project</button>
+            <button class="btn btn--primary" type="submit" id="save-proj-btn">Save Project</button>
             <button class="btn btn--outline" type="button" id="cancel">Cancel</button>
           </div>
         </form>
       </div>
     `;
 
-    // Bind Cover Upload
+    // --- FILE UPLOAD BINDINGS ---
     const coverUrlInput = root.querySelector('#proj-cover-url');
     const coverUploadInput = root.querySelector('#proj-cover-upload');
     const coverPreview = root.querySelector('#proj-cover-preview');
@@ -580,7 +664,6 @@ document.addEventListener('DOMContentLoaded', () => {
       coverClearBtn.style.display = 'none';
     });
 
-    // Bind Gallery Upload & Clear
     const galleryUploadInput = root.querySelector('#proj-gallery-upload');
     const galleryTextarea = root.querySelector('#proj-gallery-textarea');
     const galleryClearBtn = root.querySelector('#proj-gallery-clear');
@@ -588,40 +671,39 @@ document.addEventListener('DOMContentLoaded', () => {
     galleryUploadInput.addEventListener('change', async (e) => {
       const files = Array.from(e.target.files);
       if (!files.length) return;
-      
       let existing = galleryTextarea.value.split('\n').filter(Boolean);
-      
       for (const file of files) {
         try {
           const record = await window.Storage.saveMedia(file);
           existing.push(record.data);
         } catch (err) {
-          window.Utils.toast('Failed to upload one of the gallery images', 'error');
+          window.Utils.toast('Failed to upload one image', 'error');
         }
       }
-      
       galleryTextarea.value = existing.join('\n');
-      window.Utils.toast(`Added ${files.length} gallery image(s)`, 'success');
+      window.Utils.toast(`Added ${files.length} image(s)`, 'success');
     });
 
     galleryClearBtn.addEventListener('click', () => {
       if(confirm('Clear all gallery images?')) {
         galleryTextarea.value = '';
-        window.Utils.toast('Gallery cleared. Remember to save.', 'info');
       }
     });
 
     root.querySelector('#cancel').addEventListener('click', renderProjects);
 
-    root.querySelector('#proj-form').addEventListener('submit', e => {
+    // --- SUBMIT FORM ---
+    root.querySelector('#proj-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const btn = root.querySelector('#save-proj-btn');
+      btn.textContent = 'Saving...';
+      btn.disabled = true;
+
       const f = e.target;
-      const updated = {
-        // ... (rest of the updated object)
-        id: proj.id || window.Utils.uid('proj'),
+      const payload = {
         title: f.title.value.trim(),
         slug: f.slug.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-'),
-        category: f.category.value,
+        categoryId: f.categoryId.value,
         shortDescription: f.shortDescription.value.trim(),
         description: f.description.value.trim(),
         cover: f.cover.value.trim(),
@@ -642,53 +724,102 @@ document.addEventListener('DOMContentLoaded', () => {
           customisable: f.acqCustom.value === 'true'
         }
       };
-      const next = id ? all.map(p => p.id === id ? updated : p) : [...all, updated];
-      window.Data.saveProjects(next);
-      window.Utils.toast('Project saved.', 'success');
-      renderProjects();
+
+      try {
+        const token = localStorage.getItem('p3_token');
+        const url = id ? `http://localhost:5000/api/projects/${id}` : 'http://localhost:5000/api/projects';
+        const method = id ? 'PUT' : 'POST';
+
+        const saveRes = await fetch(url, {
+          method,
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!saveRes.ok) throw new Error('Failed to save project');
+        
+        window.Utils.toast('Project saved.', 'success');
+        renderProjects();
+      } catch (err) {
+        window.Utils.toast(err.message, 'error');
+        btn.textContent = 'Save Project';
+        btn.disabled = false;
+      }
     });
   }
 
   // ============================================================
   //   CATEGORIES
   // ============================================================
-  function renderCategories() {
+    async function renderCategories() {
     title.textContent = 'Categories Management';
-    const list = window.Data.categories().sort((a, b) => (a.order || 0) - (b.order || 0));
-    root.innerHTML = `
-      <div class="quick-actions"><button class="btn btn--primary btn--sm" id="add-cat">+ Add Category</button></div>
-      <div class="panel">
-        <h2>Categories</h2>
-        ${list.length ? `
-          <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead><tr><th>Name</th><th>Active</th><th>Order</th><th></th></tr></thead>
-              <tbody>${list.map(c => `
-                <tr><td>${window.Utils.esc(c.name)}</td><td>${c.active ? '✓' : '—'}</td><td>${c.order || 0}</td>
-                <td>
-                  <button class="btn btn--ghost btn--sm" data-edit="${c.id}">Edit</button>
-                  <button class="btn btn--ghost btn--sm" data-del="${c.id}">Delete</button>
-                </td></tr>`).join('')}</tbody>
-            </table>
-          </div>` : `<div class="admin-empty">No categories yet.</div>`}
-      </div>
-    `;
-    root.querySelector('#add-cat').addEventListener('click', () => editCategory(null));
-    root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editCategory(b.dataset.edit)));
-    root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
-      const id = b.dataset.del;
-      const inUse = window.Data.projects().some(p => p.category === id);
-      if (inUse) { window.Utils.toast('Cannot delete — category has projects. Reassign them first.', 'error'); return; }
-      if (!confirm('Delete this category?')) return;
-      window.Data.saveCategories(window.Data.categories().filter(c => c.id !== id));
-      window.Utils.toast('Category deleted.', 'success');
-      renderCategories();
-    }));
+    root.innerHTML = `<div class="panel"><p class="muted">Loading categories...</p></div>`;
+
+    try {
+      const res = await fetch('http://localhost:5000/api/categories');
+      const list = await res.json();
+      list.sort((a, b) => (a.order || 0) - (b.order || 0));
+
+      root.innerHTML = `
+        <div class="quick-actions"><button class="btn btn--primary btn--sm" id="add-cat">+ Add Category</button></div>
+        <div class="panel">
+          <h2>Categories</h2>
+          ${list.length ? `
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr><th>Name</th><th>Active</th><th>Order</th><th></th></tr></thead>
+                <tbody>${list.map(c => `
+                  <tr><td>${window.Utils.esc(c.name)}</td><td>${c.active ? '✓' : '—'}</td><td>${c.order || 0}</td>
+                  <td>
+                    <button class="btn btn--ghost btn--sm" data-edit="${c.id}">Edit</button>
+                    <button class="btn btn--ghost btn--sm" data-del="${c.id}">Delete</button>
+                  </td></tr>`).join('')}</tbody>
+              </table>
+            </div>` : `<div class="admin-empty">No categories yet.</div>`}
+        </div>
+      `;
+      
+      root.querySelector('#add-cat').addEventListener('click', () => editCategory(null));
+      root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editCategory(b.dataset.edit)));
+      
+      root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+        const id = b.dataset.del;
+        if (!confirm('Delete this category?')) return;
+        
+        try {
+          const token = localStorage.getItem('p3_token');
+          const delRes = await fetch(`http://localhost:5000/api/categories/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          
+          const data = await delRes.json();
+          if (!delRes.ok) throw new Error(data.error || 'Failed to delete');
+          
+          window.Utils.toast('Category deleted.', 'success');
+          renderCategories();
+        } catch (err) {
+          window.Utils.toast(err.message, 'error');
+        }
+      }));
+    } catch (err) {
+      root.innerHTML = `<div class="panel"><div class="admin-empty">Error loading categories: ${err.message}</div></div>`;
+    }
   }
 
-  function editCategory(id) {
-    const all = window.Data.categories();
-    const cat = id ? all.find(c => c.id === id) : { name: '', active: true, order: all.length + 1 };
+    async function editCategory(id) {
+    let cat = { name: '', active: true, order: 1 };
+    
+    // If editing, fetch the specific category data (optional, but we already have the list, so we'll just fetch all and find it)
+    if (id) {
+      const res = await fetch('http://localhost:5000/api/categories');
+      const all = await res.json();
+      cat = all.find(c => c.id === id);
+    }
+
     root.innerHTML = `
       <div class="panel"><h2>${id ? 'Edit' : 'Add'} Category</h2>
         <form id="cat-form" class="stack">
@@ -698,153 +829,222 @@ document.addEventListener('DOMContentLoaded', () => {
             <option value="false" ${!cat.active ? 'selected' : ''}>No</option></select></div>
           <div class="form-field"><label>Order</label><input name="order" type="number" value="${cat.order || 1}"></div>
           <div class="quick-actions" style="margin-bottom:0">
-            <button class="btn btn--primary" type="submit">Save</button>
+            <button class="btn btn--primary" type="submit" id="save-cat-btn">Save</button>
             <button class="btn btn--outline" type="button" id="cancel">Cancel</button>
           </div>
         </form>
       </div>
     `;
+    
     root.querySelector('#cancel').addEventListener('click', renderCategories);
-    root.querySelector('#cat-form').addEventListener('submit', e => {
+    
+    root.querySelector('#cat-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;
-      const updated = { id: cat.id || window.Utils.uid('cat'), name: f.name.value.trim(), active: f.active.value === 'true', order: Number(f.order.value) || 1 };
-      const next = id ? all.map(c => c.id === id ? updated : c) : [...all, updated];
-      window.Data.saveCategories(next);
-      window.Utils.toast('Category saved.', 'success');
-      renderCategories();
+      const btn = root.querySelector('#save-cat-btn');
+      btn.textContent = 'Saving...';
+      btn.disabled = true;
+
+      const payload = {
+        name: f.name.value.trim(),
+        active: f.active.value === 'true',
+        order: Number(f.order.value) || 1
+      };
+
+      try {
+        const token = localStorage.getItem('p3_token');
+        const url = id ? `http://localhost:5000/api/categories/${id}` : 'http://localhost:5000/api/categories';
+        const method = id ? 'PUT' : 'POST';
+
+        const saveRes = await fetch(url, {
+          method,
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!saveRes.ok) throw new Error('Failed to save category');
+        
+        window.Utils.toast('Category saved.', 'success');
+        renderCategories();
+      } catch (err) {
+        window.Utils.toast(err.message, 'error');
+        btn.textContent = 'Save';
+        btn.disabled = false;
+      }
     });
   }
 
   // ============================================================
   //   ORIGINALS
   // ============================================================
-  function renderOriginals() {
+    async function renderOriginals() {
     title.textContent = 'Available Originals';
-    const projects = window.Data.projects();
-    const originals = projects.filter(p => p.acquisition?.enabled);
-    const available = originals.filter(p => p.acquisition.status === 'available');
-    const acquired = originals.filter(p => p.acquisition.status === 'acquired');
+    root.innerHTML = `<div class="panel"><p class="muted">Loading...</p></div>`;
 
-    root.innerHTML = `
-      <div class="stat-grid">
-        <div class="stat-card"><div class="stat-card__label">Total Originals</div><div class="stat-card__value">${originals.length}</div></div>
-        <div class="stat-card"><div class="stat-card__label">Available</div><div class="stat-card__value">${available.length}</div></div>
-        <div class="stat-card"><div class="stat-card__label">Acquired</div><div class="stat-card__value">${acquired.length}</div></div>
-      </div>
-      <div class="panel">
-        <h2>Available Originals</h2>
-        ${available.length ? `
-          <div class="admin-table-wrap"><table class="admin-table">
-            <thead><tr><th>Title</th><th>₦ NGN</th><th>$ USD</th><th>Customisable</th><th></th></tr></thead>
-            <tbody>${available.map(p => `
-              <tr>
-                <td>${window.Utils.esc(p.title)}</td>
-                <td>${window.Utils.esc(p.acquisition.priceNGN || '—')}</td>
-                <td>${window.Utils.esc(p.acquisition.priceUSD || '—')}</td>
-                <td>${p.acquisition.customisable ? '✓' : '—'}</td>
-                <td>
-                  <button class="btn btn--ghost btn--sm" data-mark-acquired="${p.id}">Mark Acquired</button>
-                  <button class="btn btn--ghost btn--sm" data-edit="${p.id}">Edit</button>
-                </td>
-              </tr>`).join('')}</tbody>
-          </table></div>` : `<div class="admin-empty">No available originals.</div>`}
-      </div>
-      <div class="panel">
-        <h2>Acquired</h2>
-        ${acquired.length ? `
-          <div class="admin-table-wrap"><table class="admin-table">
-            <thead><tr><th>Title</th><th>₦ NGN</th><th>$ USD</th><th></th></tr></thead>
-            <tbody>${acquired.map(p => `
-              <tr>
-                <td>${window.Utils.esc(p.title)}</td>
-                <td>${window.Utils.esc(p.acquisition.priceNGN || '—')}</td>
-                <td>${window.Utils.esc(p.acquisition.priceUSD || '—')}</td>
-                <td>
-                  <button class="btn btn--ghost btn--sm" data-unmark="${p.id}">Remove Acquisition</button>
-                  <button class="btn btn--ghost btn--sm" data-edit="${p.id}">Edit</button>
-                </td>
-              </tr>`).join('')}</tbody>
-          </table></div>` : `<div class="admin-empty">No acquired projects.</div>`}
-      </div>
-    `;
+    try {
+      const res = await fetch('http://localhost:5000/api/projects');
+      const projects = await res.json();
+      
+      const originals = projects.filter(p => p.acqEnabled);
+      const available = originals.filter(p => p.acqStatus === 'available');
+      const acquired = originals.filter(p => p.acqStatus === 'acquired');
 
-    root.querySelectorAll('[data-mark-acquired]').forEach(b => b.addEventListener('click', () => {
-      if (!confirm('Mark this project as acquired? It will no longer display an acquisition button publicly.')) return;
-      const all = window.Data.projects();
-      const next = all.map(p => p.id === b.dataset.markAcquired
-        ? { ...p, acquisition: { ...p.acquisition, status: 'acquired' } } : p);
-      window.Data.saveProjects(next);
-      window.Utils.toast('Marked as acquired.', 'success');
-      renderOriginals();
-    }));
+      root.innerHTML = `
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-card__label">Total Originals</div><div class="stat-card__value">${originals.length}</div></div>
+          <div class="stat-card"><div class="stat-card__label">Available</div><div class="stat-card__value">${available.length}</div></div>
+          <div class="stat-card"><div class="stat-card__label">Acquired</div><div class="stat-card__value">${acquired.length}</div></div>
+        </div>
+        <div class="panel">
+          <h2>Available Originals</h2>
+          ${available.length ? `
+            <div class="admin-table-wrap"><table class="admin-table">
+              <thead><tr><th>Title</th><th>₦ NGN</th><th>$ USD</th><th>Customisable</th><th></th></tr></thead>
+              <tbody>${available.map(p => `
+                <tr>
+                  <td>${window.Utils.esc(p.title)}</td>
+                  <td>${window.Utils.esc(p.priceNGN || '—')}</td>
+                  <td>${window.Utils.esc(p.priceUSD || '—')}</td>
+                  <td>${p.acqCustomisable ? '✓' : '—'}</td>
+                  <td>
+                    <button class="btn btn--ghost btn--sm" data-mark-acquired="${p.id}">Mark Acquired</button>
+                    <button class="btn btn--ghost btn--sm" data-edit="${p.id}">Edit</button>
+                  </td>
+                </tr>`).join('')}</tbody>
+            </table></div>` : `<div class="admin-empty">No available originals.</div>`}
+        </div>
+        <div class="panel">
+          <h2>Acquired</h2>
+          ${acquired.length ? `
+            <div class="admin-table-wrap"><table class="admin-table">
+              <thead><tr><th>Title</th><th>₦ NGN</th><th>$ USD</th><th></th></tr></thead>
+              <tbody>${acquired.map(p => `
+                <tr>
+                  <td>${window.Utils.esc(p.title)}</td>
+                  <td>${window.Utils.esc(p.priceNGN || '—')}</td>
+                  <td>${window.Utils.esc(p.priceUSD || '—')}</td>
+                  <td>
+                    <button class="btn btn--ghost btn--sm" data-unmark="${p.id}">Remove Acquisition</button>
+                    <button class="btn btn--ghost btn--sm" data-edit="${p.id}">Edit</button>
+                  </td>
+                </tr>`).join('')}</tbody>
+            </table></div>` : `<div class="admin-empty">No acquired projects.</div>`}
+        </div>
+      `;
 
-    root.querySelectorAll('[data-unmark]').forEach(b => b.addEventListener('click', () => {
-      if (!confirm('Remove acquisition status? Project will return to regular.')) return;
-      const all = window.Data.projects();
-      const next = all.map(p => p.id === b.dataset.unmark
-        ? { ...p, acquisition: { ...p.acquisition, enabled: false, status: 'regular' } } : p);
-      window.Data.saveProjects(next);
-      window.Utils.toast('Acquisition removed.', 'success');
-      renderOriginals();
-    }));
+      // Mark Acquired Logic
+      root.querySelectorAll('[data-mark-acquired]').forEach(b => b.addEventListener('click', async () => {
+        if (!confirm('Mark this project as acquired? It will no longer display an acquisition button publicly.')) return;
+        try {
+          const token = localStorage.getItem('p3_token');
+          const project = projects.find(p => p.id === b.dataset.markAcquired);
+          
+          const payload = {
+            ...project,
+            acquisition: { 
+              ...project,
+              enabled: project.acqEnabled,
+              status: 'acquired',
+              priceNGN: project.priceNGN,
+              priceUSD: project.priceUSD,
+              description: project.acqDescription,
+              customisable: project.acqCustomisable
+            }
+          };
+          
+          await fetch(`http://localhost:5000/api/projects/${b.dataset.markAcquired}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify(payload)
+          });
+          window.Utils.toast('Marked as acquired.', 'success');
+          renderOriginals();
+        } catch (err) { window.Utils.toast(err.message, 'error'); }
+      }));
 
-    root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => {
-      location.hash = '#projects';
-      setTimeout(() => editProject(b.dataset.edit), 50);
-    }));
+      // Remove Acquisition Logic
+      root.querySelectorAll('[data-unmark]').forEach(b => b.addEventListener('click', async () => {
+        if (!confirm('Remove acquisition status? Project will return to regular.')) return;
+        try {
+          const token = localStorage.getItem('p3_token');
+          const project = projects.find(p => p.id === b.dataset.unmark);
+          
+          const payload = {
+            ...project,
+            acquisition: { 
+              ...project,
+              enabled: false,
+              status: 'regular',
+              priceNGN: project.priceNGN,
+              priceUSD: project.priceUSD,
+              description: project.acqDescription,
+              customisable: project.acqCustomisable
+            }
+          };
+          
+          await fetch(`http://localhost:5000/api/projects/${b.dataset.unmark}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify(payload)
+          });
+          window.Utils.toast('Acquisition removed.', 'success');
+          renderOriginals();
+        } catch (err) { window.Utils.toast(err.message, 'error'); }
+      }));
+
+      // Edit redirect
+      root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => {
+        location.hash = '#projects';
+        setTimeout(() => editProject(b.dataset.edit), 50);
+      }));
+
+    } catch (err) {
+      root.innerHTML = `<div class="panel"><div class="admin-empty">Error: ${err.message}</div></div>`;
+    }
   }
 
   // ============================================================
   //   TESTIMONIALS
   // ============================================================
-  function renderTestimonials() {
+    async function renderTestimonials() {
     title.textContent = 'Testimonials Management';
-    const list = window.Data.testimonials().sort((a, b) => (a.order || 0) - (b.order || 0));
-    root.innerHTML = `
-      <div class="quick-actions"><button class="btn btn--primary btn--sm" id="add-t">+ Add Testimonial</button></div>
-      <div class="panel">
-        <h2>Testimonials</h2>
-        ${list.length ? `
-          <div class="admin-table-wrap"><table class="admin-table">
-            <thead><tr><th>Client</th><th>Status</th><th>Featured</th><th>Order</th><th></th></tr></thead>
-            <tbody>${list.map(t => `
-              <tr>
-                <td>${window.Utils.esc(t.client || 'Anonymous')}</td>
-                <td>${t.status}</td>
-                <td>${t.featured ? '★' : '—'}</td>
-                <td>${t.order || 0}</td>
-                <td>
-                  <button class="btn btn--ghost btn--sm" data-edit="${t.id}">Edit</button>
-                  <button class="btn btn--ghost btn--sm" data-del="${t.id}">Delete</button>
-                </td>
-              </tr>`).join('')}</tbody>
-          </table></div>` : `<div class="admin-empty">No testimonials yet. Screenshots and reviews will appear here.</div>`}
-      </div>
-    `;
-    root.querySelector('#add-t').addEventListener('click', () => editTestimonial(null));
-    root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editTestimonial(b.dataset.edit)));
-    root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
-      if (!confirm('Delete this testimonial?')) return;
-      window.Data.saveTestimonials(window.Data.testimonials().filter(t => t.id !== b.dataset.del));
-      window.Utils.toast('Deleted.', 'success');
-      renderTestimonials();
-    }));
+    root.innerHTML = `<div class="panel"><p class="muted">Loading...</p></div>`;
+    try {
+      const res = await fetch('http://localhost:5000/api/testimonials');
+      const list = await res.json();
+      root.innerHTML = `
+        <div class="quick-actions"><button class="btn btn--primary btn--sm" id="add-t">+ Add Testimonial</button></div>
+        <div class="panel"><h2>Testimonials</h2>
+          ${list.length ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Client</th><th>Status</th><th>Featured</th><th>Order</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td>${window.Utils.esc(t.client || 'Anonymous')}</td><td>${t.status}</td><td>${t.featured ? '★' : '—'}</td><td>${t.order || 0}</td><td><button class="btn btn--ghost btn--sm" data-edit="${t.id}">Edit</button><button class="btn btn--ghost btn--sm" data-del="${t.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="admin-empty">No testimonials yet.</div>`}
+        </div>`;
+      
+      root.querySelector('#add-t').addEventListener('click', () => editTestimonial(null));
+      root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editTestimonial(b.dataset.edit)));
+      root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+        if (!confirm('Delete?')) return;
+        await fetch(`http://localhost:5000/api/testimonials/${b.dataset.del}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` } });
+        renderTestimonials();
+      }));
+    } catch (e) { root.innerHTML = `<p>Error: ${e.message}</p>`; }
   }
 
-     function editTestimonial(id) {
-    const all = window.Data.testimonials();
-    const t = id ? all.find(x => x.id === id) : { client: '', review: '', image: '', status: 'draft', featured: false, order: all.length + 1 };
+  async function editTestimonial(id) {
+    let t = { client: '', review: '', image: '', status: 'draft', featured: false, order: 1 };
+    if (id) {
+      const res = await fetch('http://localhost:5000/api/testimonials');
+      t = (await res.json()).find(x => x.id === id);
+    }
     const hasImage = t.image && t.image.trim() !== '';
-
     root.innerHTML = `
       <div class="panel"><h2>${id ? 'Edit' : 'Add'} Testimonial</h2>
         <form id="t-form" class="stack">
-          <div class="form-field"><label>Client Name (or leave for Anonymous)</label><input name="client" value="${window.Utils.esc(t.client || '')}"></div>
-          <div class="form-field"><label>Written Review (optional)</label><textarea name="review" rows="3">${window.Utils.esc(t.review || '')}</textarea></div>
-          
+          <div class="form-field"><label>Client Name</label><input name="client" value="${window.Utils.esc(t.client || '')}"></div>
+          <div class="form-field"><label>Review</label><textarea name="review" rows="3">${window.Utils.esc(t.review || '')}</textarea></div>
           <div class="form-field">
-            <label>Testimonial Screenshot</label>
+            <label>Screenshot</label>
             <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
                <input name="image" id="t-img-url" value="${window.Utils.esc(t.image || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
                <input type="file" id="t-img-upload" accept="image/*" style="display:none">
@@ -853,136 +1053,85 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
             <img id="t-img-preview" src="${window.Utils.esc(t.image || '')}" style="max-width:100%;max-height:200px;object-fit:contain;border-radius:8px;border:1px solid var(--border);${!hasImage ? 'display:none' : ''}">
           </div>
-
-          <div class="form-field"><label>Featured</label><select name="featured">
-            <option value="false" ${!t.featured ? 'selected' : ''}>No</option>
-            <option value="true" ${t.featured ? 'selected' : ''}>Yes</option></select></div>
-          <div class="form-field"><label>Status</label><select name="status">
-            <option value="draft" ${t.status === 'draft' ? 'selected' : ''}>Draft</option>
-            <option value="published" ${t.status === 'published' ? 'selected' : ''}>Published</option>
-          </select></div>
+          <div class="form-field"><label>Featured</label><select name="featured"><option value="false" ${!t.featured ? 'selected' : ''}>No</option><option value="true" ${t.featured ? 'selected' : ''}>Yes</option></select></div>
+          <div class="form-field"><label>Status</label><select name="status"><option value="draft" ${t.status === 'draft' ? 'selected' : ''}>Draft</option><option value="published" ${t.status === 'published' ? 'selected' : ''}>Published</option></select></div>
           <div class="form-field"><label>Order</label><input type="number" name="order" value="${t.order || 1}"></div>
-          <div class="quick-actions" style="margin-bottom:0">
-            <button class="btn btn--primary" type="submit">Save</button>
-            <button class="btn btn--outline" type="button" id="cancel">Cancel</button>
-          </div>
+          <div class="quick-actions" style="margin-bottom:0"><button class="btn btn--primary" type="submit">Save</button><button class="btn btn--outline" type="button" id="cancel">Cancel</button></div>
         </form>
-      </div>
-    `;
-
-    const tImgUrlInput = root.querySelector('#t-img-url');
-    const tImgUploadInput = root.querySelector('#t-img-upload');
-    const tImgPreview = root.querySelector('#t-img-preview');
+      </div>`;
+      
+    const imgUrlInput = root.querySelector('#t-img-url');
+    const imgUploadInput = root.querySelector('#t-img-upload');
+    const imgPreview = root.querySelector('#t-img-preview');
     const clearBtn = root.querySelector('#t-img-clear');
-    
-    window.Utils.setupFileUpload(tImgUploadInput, tImgUrlInput, (dataUrl) => {
-      tImgPreview.src = dataUrl;
-      tImgPreview.style.display = 'block';
-      clearBtn.style.display = 'inline-block';
-    });
-
-    clearBtn.addEventListener('click', () => {
-      tImgUrlInput.value = '';
-      tImgPreview.src = '';
-      tImgPreview.style.display = 'none';
-      clearBtn.style.display = 'none';
-    });
+    window.Utils.setupFileUpload(imgUploadInput, imgUrlInput, (dataUrl) => { imgPreview.src = dataUrl; imgPreview.style.display = 'block'; clearBtn.style.display = 'inline-block'; });
+    clearBtn.addEventListener('click', () => { imgUrlInput.value = ''; imgPreview.src = ''; imgPreview.style.display = 'none'; clearBtn.style.display = 'none'; });
 
     root.querySelector('#cancel').addEventListener('click', renderTestimonials);
-    root.querySelector('#t-form').addEventListener('submit', e => {
+    root.querySelector('#t-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;
-      const updated = {
-        id: t.id || window.Utils.uid('t'),
-        client: f.client.value.trim(),
-        review: f.review.value.trim(),
-        image: f.image.value.trim(),
-        featured: f.featured.value === 'true',
-        status: f.status.value,
-        order: Number(f.order.value) || 1
-      };
-      const next = id ? all.map(x => x.id === id ? updated : x) : [...all, updated];
-      window.Data.saveTestimonials(next);
-      window.Utils.toast('Testimonial saved.', 'success');
-      renderTestimonials();
+      const payload = { client: f.client.value.trim(), review: f.review.value.trim(), image: f.image.value.trim(), featured: f.featured.value === 'true', status: f.status.value, order: Number(f.order.value) || 1 };
+      const url = id ? `http://localhost:5000/api/testimonials/${id}` : 'http://localhost:5000/api/testimonials';
+      const method = id ? 'PUT' : 'POST';
+      await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` }, body: JSON.stringify(payload) });
+      window.Utils.toast('Testimonial saved.', 'success'); renderTestimonials();
     });
   }
 
   // ============================================================
   //   CONTACTS
   // ============================================================
-  function renderContacts() {
+   async function renderContacts() {
     title.textContent = 'Contact Management';
-    const list = window.Data.contacts().sort((a, b) => (a.order || 0) - (b.order || 0));
-    root.innerHTML = `
-      <div class="quick-actions"><button class="btn btn--primary btn--sm" id="add-c">+ Add Contact Method</button></div>
-      <div class="panel">
-        <h2>Contact Methods</h2>
-        ${list.length ? `
-          <div class="admin-table-wrap"><table class="admin-table">
-            <thead><tr><th>Label</th><th>Value</th><th>Visible</th><th>Order</th><th></th></tr></thead>
-            <tbody>${list.map(c => `
-              <tr>
-                <td>${window.Utils.esc(c.label)}</td>
-                <td>${window.Utils.esc(c.value)}</td>
-                <td>${c.visible ? '✓' : '—'}</td>
-                <td>${c.order || 0}</td>
-                <td>
-                  <button class="btn btn--ghost btn--sm" data-edit="${c.id}">Edit</button>
-                  <button class="btn btn--ghost btn--sm" data-del="${c.id}">Delete</button>
-                </td>
-              </tr>`).join('')}</tbody>
-          </table></div>` : `<div class="admin-empty">No contact methods.</div>`}
-      </div>
-    `;
-    root.querySelector('#add-c').addEventListener('click', () => editContact(null));
-    root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editContact(b.dataset.edit)));
-    root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
-      if (!confirm('Delete this contact method?')) return;
-      window.Data.saveContacts(window.Data.contacts().filter(c => c.id !== b.dataset.del));
-      window.Utils.toast('Deleted.', 'success');
-      renderContacts();
-    }));
+    root.innerHTML = `<div class="panel"><p class="muted">Loading...</p></div>`;
+    try {
+      const res = await fetch('http://localhost:5000/api/contacts');
+      const list = await res.json();
+      root.innerHTML = `
+        <div class="quick-actions"><button class="btn btn--primary btn--sm" id="add-c">+ Add Contact</button></div>
+        <div class="panel"><h2>Contact Methods</h2>
+          ${list.length ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Label</th><th>Value</th><th>Visible</th><th>Order</th><th></th></tr></thead><tbody>${list.map(c => `<tr><td>${window.Utils.esc(c.label)}</td><td>${window.Utils.esc(c.value)}</td><td>${c.visible ? '✓' : '—'}</td><td>${c.order || 0}</td><td><button class="btn btn--ghost btn--sm" data-edit="${c.id}">Edit</button><button class="btn btn--ghost btn--sm" data-del="${c.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="admin-empty">No contacts yet.</div>`}
+        </div>`;
+      
+      root.querySelector('#add-c').addEventListener('click', () => editContact(null));
+      root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editContact(b.dataset.edit)));
+      root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+        if (!confirm('Delete?')) return;
+        await fetch(`http://localhost:5000/api/contacts/${b.dataset.del}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` } });
+        renderContacts();
+      }));
+    } catch (e) { root.innerHTML = `<p>Error: ${e.message}</p>`; }
   }
 
-  function editContact(id) {
-    const all = window.Data.contacts();
-    const c = id ? all.find(x => x.id === id) : { type: 'email', label: '', value: '', url: '', visible: true, order: all.length + 1 };
+  async function editContact(id) {
+    let c = { type: 'email', label: '', value: '', url: '', visible: true, order: 1 };
+    if (id) {
+      const res = await fetch('http://localhost:5000/api/contacts');
+      c = (await res.json()).find(x => x.id === id);
+    }
     root.innerHTML = `
       <div class="panel"><h2>${id ? 'Edit' : 'Add'} Contact</h2>
         <form id="c-form" class="stack">
           <div class="form-field"><label>Type</label><input name="type" value="${window.Utils.esc(c.type)}"></div>
           <div class="form-field"><label>Label</label><input name="label" value="${window.Utils.esc(c.label)}" required></div>
-          <div class="form-field"><label>Value (e.g. @handle, email)</label><input name="value" value="${window.Utils.esc(c.value)}"></div>
-          <div class="form-field"><label>Destination URL</label><input name="url" value="${window.Utils.esc(c.url)}"></div>
-          <div class="form-field"><label>Visible</label><select name="visible">
-            <option value="true" ${c.visible ? 'selected' : ''}>Yes</option>
-            <option value="false" ${!c.visible ? 'selected' : ''}>No</option></select></div>
+          <div class="form-field"><label>Value</label><input name="value" value="${window.Utils.esc(c.value)}"></div>
+          <div class="form-field"><label>URL</label><input name="url" value="${window.Utils.esc(c.url)}"></div>
+          <div class="form-field"><label>Visible</label><select name="visible"><option value="true" ${c.visible ? 'selected' : ''}>Yes</option><option value="false" ${!c.visible ? 'selected' : ''}>No</option></select></div>
           <div class="form-field"><label>Order</label><input type="number" name="order" value="${c.order || 1}"></div>
-          <div class="quick-actions" style="margin-bottom:0">
-            <button class="btn btn--primary" type="submit">Save</button>
-            <button class="btn btn--outline" type="button" id="cancel">Cancel</button>
-          </div>
+          <div class="quick-actions" style="margin-bottom:0"><button class="btn btn--primary" type="submit">Save</button><button class="btn btn--outline" type="button" id="cancel">Cancel</button></div>
         </form>
-      </div>
-    `;
+      </div>`;
+      
     root.querySelector('#cancel').addEventListener('click', renderContacts);
-    root.querySelector('#c-form').addEventListener('submit', e => {
+    root.querySelector('#c-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;
-      const updated = {
-        id: c.id || window.Utils.uid('c'),
-        type: f.type.value.trim(),
-        label: f.label.value.trim(),
-        value: f.value.value.trim(),
-        url: f.url.value.trim(),
-        visible: f.visible.value === 'true',
-        order: Number(f.order.value) || 1
-      };
-      const next = id ? all.map(x => x.id === id ? updated : x) : [...all, updated];
-      window.Data.saveContacts(next);
-      window.Utils.toast('Contact saved.', 'success');
-      renderContacts();
+      const payload = { type: f.type.value.trim(), label: f.label.value.trim(), value: f.value.value.trim(), url: f.url.value.trim(), visible: f.visible.value === 'true', order: Number(f.order.value) || 1 };
+      const url = id ? `http://localhost:5000/api/contacts/${id}` : 'http://localhost:5000/api/contacts';
+      const method = id ? 'PUT' : 'POST';
+      await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('p3_token')}` }, body: JSON.stringify(payload) });
+      window.Utils.toast('Contact saved.', 'success'); renderContacts();
     });
   }
 
@@ -991,86 +1140,27 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================================
     async function renderMedia() {
     title.textContent = 'Media Library';
-    root.innerHTML = `<div class="panel"><h2>Media Files</h2><p class="muted">Loading…</p></div>`;
-    try {
-      const files = await window.Storage.getAllMedia();
-      
-      root.innerHTML = `
-        <div class="panel">
-          <h2>Media Library (${files.length} files)</h2>
-          <p class="muted" style="font-size:.85rem">Media is stored in IndexedDB. Browser storage is limited (typically 50–100MB).</p>
-          
-          <!-- NEW STYLED UPLOAD SECTION -->
-          <div class="form-field" style="margin:1.5rem 0">
-            <label>Upload New File</label>
-            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:0.5rem;">
-              <input type="file" accept="image/*" id="media-upload" style="display:none;">
-              <button type="button" class="btn btn--primary" onclick="document.getElementById('media-upload').click()">
-                + Select File to Upload
-              </button>
-              <span id="file-name-display" class="muted" style="font-size:0.9rem; display:none;"></span>
-            </div>
-          </div>
-
-          ${files.length ? `
-            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:1rem;margin-top:1rem">
-              ${files.map(f => `
-                <div style="border:1px solid var(--border);border-radius:8px;padding:.5rem;background:var(--surface-alt)">
-                  ${f.type.startsWith('image') ? `<img src="${f.data}" style="width:100%;height:100px;object-fit:cover;border-radius:4px">` : ''}
-                  <div style="font-size:.75rem;margin-top:.5rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${window.Utils.esc(f.name)}">${window.Utils.esc(f.name)}</div>
-                  <div style="font-size:.7rem;color:var(--text-muted);margin-bottom:0.5rem">${(f.size/1024).toFixed(0)} KB</div>
-                  <button class="btn btn--ghost btn--sm" style="width:100%;font-size:.75rem; color:#b3261e; border:1px solid var(--border)" data-del-media="${f.id}">Delete</button>
-                </div>`).join('')}
-            </div>` : `<div class="admin-empty">No media uploaded yet.</div>`}
-        </div>
-      `;
-
-      // Update the file name display when a file is selected
-      const fileInput = root.querySelector('#media-upload');
-      const fileNameDisplay = root.querySelector('#file-name-display');
-
-      fileInput.addEventListener('change', async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        
-        // Show loading state on button
-        const btn = fileInput.previousElementSibling;
-        const originalText = btn.textContent;
-        btn.textContent = 'Uploading...';
-        btn.disabled = true;
-
-        try {
-          await window.Storage.saveMedia(file);
-          window.Utils.toast('File uploaded successfully.', 'success');
-          renderMedia(); // Refresh the grid
-        } catch (err) {
-          window.Utils.toast('Upload failed: ' + err.message, 'error');
-          btn.textContent = originalText;
-          btn.disabled = false;
-        }
-      });
-
-      // Delete logic
-      root.querySelectorAll('[data-del-media]').forEach(b => b.addEventListener('click', async () => {
-        if (!confirm('Delete this file permanently?')) return;
-        await window.Storage.deleteMedia(b.dataset.delMedia);
-        window.Utils.toast('File deleted.', 'success');
-        renderMedia();
-      }));
-      
-    } catch (e) {
-      root.innerHTML = `<div class="panel"><div class="admin-empty">Media library unavailable: ${e.message}</div></div>`;
-    }
+    
+    root.innerHTML = `
+      <div class="panel">
+        <h2>Media Library</h2>
+        <p class="muted" style="font-size:.88rem">
+          In the new backend architecture, media is uploaded directly through the specific forms (Profile, Projects, Services, etc.) and stored securely as Data URIs in the PostgreSQL database. 
+        </p>
+        <p class="muted" style="font-size:.88rem; margin-top: 1rem;">
+          You no longer need to manage a separate media library. To change an image, simply go to the respective tab and upload a new one.
+        </p>
+      </div>
+    `;
   }
 
   // ============================================================
   //   APPEARANCE
   // ============================================================
-    function renderAppearance() {
+    async function renderAppearance() {
     title.textContent = 'Website Appearance';
-    const a = window.Data.appearance();
     
-    // Get the theme that is CURRENTLY active (either user toggled or admin default)
+    // Get the current active theme from the Theme module
     const activeTheme = window.Theme.current();
 
     root.innerHTML = `
@@ -1085,72 +1175,95 @@ document.addEventListener('DOMContentLoaded', () => {
             </select>
             <small class="muted">Note: Changing this will also immediately apply the theme.</small>
           </div>
-          <button class="btn btn--primary" type="submit">Save Settings</button>
+          <button class="btn btn--primary" type="submit">Save Appearance</button>
         </form>
       </div>
     `;
 
-    // Listen for changes on the dropdown to update the visual theme instantly
     root.querySelector('select[name="defaultTheme"]').addEventListener('change', (e) => {
       const newTheme = e.target.value;
       localStorage.setItem(window.P3NTAGON.storageKeys.theme, newTheme);
       window.Theme.apply(newTheme);
     });
 
-    root.querySelector('#app-form').addEventListener('submit', e => {
+    root.querySelector('#app-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const selected = e.target.defaultTheme.value;
-      
-      // Save to database
-      window.Data.saveAppearance({ ...a, defaultTheme: selected });
-      
-      // Also force local storage to match so it persists
       localStorage.setItem(window.P3NTAGON.storageKeys.theme, selected);
-      
-      window.Utils.toast('Appearance saved.', 'success');
+      window.Utils.toast('Appearance saved locally.', 'success');
     });
   }
 
   // ============================================================
   //   SETTINGS
   // ============================================================
-  function renderSettings() {
+      async function renderSettings() {
     title.textContent = 'Website Settings';
-    const s = window.Data.settings();
-    root.innerHTML = `
-      <div class="panel">
-        <h2>Site Settings</h2>
-        <form id="set-form" class="stack">
-          <div class="form-field"><label>Site Title</label><input name="siteTitle" value="${window.Utils.esc(s.siteTitle || '')}"></div>
-          <div class="form-field"><label>Description</label><textarea name="description" rows="3">${window.Utils.esc(s.description || '')}</textarea></div>
-          <div class="form-field"><label>Copyright</label><input name="copyright" value="${window.Utils.esc(s.copyright || '')}"></div>
-          <div class="form-field"><label>WhatsApp Number</label><input name="whatsapp" value="${window.Utils.esc(s.whatsapp || '')}"></div>
-          <div class="form-field"><label>Default Currency</label><select name="defaultCurrency">
-            <option value="NGN" ${s.defaultCurrency === 'NGN' ? 'selected' : ''}>NGN (₦)</option>
-            <option value="USD" ${s.defaultCurrency === 'USD' ? 'selected' : ''}>USD ($)</option>
-          </select></div>
-          <button class="btn btn--primary" type="submit">Save Settings</button>
-        </form>
-      </div>
-    `;
-    root.querySelector('#set-form').addEventListener('submit', e => {
-      e.preventDefault();
-      const f = e.target;
-      window.Data.saveSettings({
-        ...s,
-        siteTitle: f.siteTitle.value.trim(),
-        description: f.description.value.trim(),
-        copyright: f.copyright.value.trim(),
-        whatsapp: f.whatsapp.value.trim(),
-        defaultCurrency: f.defaultCurrency.value
+    root.innerHTML = `<div class="panel"><p class="muted">Loading...</p></div>`;
+
+    try {
+      const res = await fetch('http://localhost:5000/api/settings');
+      const s = await res.json();
+
+      root.innerHTML = `
+        <div class="panel">
+          <h2>Site Settings</h2>
+          <form id="set-form" class="stack">
+            <div class="form-field"><label>Site Title</label><input name="siteTitle" value="${window.Utils.esc(s.siteTitle || '')}"></div>
+            <div class="form-field"><label>Description</label><textarea name="description" rows="3">${window.Utils.esc(s.description || '')}</textarea></div>
+            <div class="form-field"><label>Copyright</label><input name="copyright" value="${window.Utils.esc(s.copyright || '')}"></div>
+            <div class="form-field"><label>WhatsApp Number</label><input name="whatsapp" value="${window.Utils.esc(s.whatsapp || '')}"></div>
+            <div class="form-field"><label>Default Currency</label><select name="defaultCurrency">
+              <option value="NGN" ${s.defaultCurrency === 'NGN' ? 'selected' : ''}>NGN (₦)</option>
+              <option value="USD" ${s.defaultCurrency === 'USD' ? 'selected' : ''}>USD ($)</option>
+            </select></div>
+            <button class="btn btn--primary" type="submit" id="save-settings-btn">Save Settings</button>
+          </form>
+        </div>
+      `;
+
+      root.querySelector('#set-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = root.querySelector('#save-settings-btn');
+        btn.textContent = 'Saving...';
+        btn.disabled = true;
+
+        const f = e.target;
+        const payload = {
+          siteTitle: f.siteTitle.value.trim(),
+          description: f.description.value.trim(),
+          copyright: f.copyright.value.trim(),
+          whatsapp: f.whatsapp.value.trim(),
+          defaultCurrency: f.defaultCurrency.value
+        };
+
+        try {
+          const token = localStorage.getItem('p3_token');
+          if (!token) throw new Error('You are not logged in.');
+
+          const putRes = await fetch('http://localhost:5000/api/settings', {
+            method: 'PUT',
+            headers: { 
+              'Content-Type': 'application/json', 
+              'Authorization': `Bearer ${token}` 
+            },
+            body: JSON.stringify(payload)
+          });
+          
+          if (!putRes.ok) throw new Error('Failed to save settings');
+          window.Utils.toast('Settings saved.', 'success');
+        } catch (err) {
+          window.Utils.toast(err.message, 'error');
+        } finally {
+          btn.textContent = 'Save Settings';
+          btn.disabled = false;
+        }
       });
-      window.Utils.toast('Settings saved.', 'success');
-    });
+    } catch (err) {
+      root.innerHTML = `<div class="panel"><div class="admin-empty">Error: ${err.message}</div></div>`;
+    }
   }
 
-  // ============================================================
-  //   DATA
-  // ============================================================
     function renderData() {
     title.textContent = 'Data Management';
     root.innerHTML = `
@@ -1164,7 +1277,6 @@ document.addEventListener('DOMContentLoaded', () => {
         <h2>Import</h2>
         <p class="muted" style="font-size:.88rem">Restore from a previously exported JSON file. This will merge data, not silently overwrite.</p>
         
-        <!-- NEW STYLED UPLOAD SECTION -->
         <div class="form-field" style="margin:1.5rem 0">
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
             <input type="file" accept="application/json" id="import-file" style="display:none;">
@@ -1185,20 +1297,6 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
     `;
 
-    // Show file name when selected
-    const importFileInput = root.querySelector('#import-file');
-    const importFileName = root.querySelector('#import-file-name');
-    
-    importFileInput.addEventListener('change', (e) => {
-      if (e.target.files.length > 0) {
-        importFileName.textContent = e.target.files[0].name;
-        importFileName.style.color = 'var(--text)';
-      } else {
-        importFileName.textContent = 'No file chosen';
-        importFileName.style.color = 'var(--text-muted)';
-      }
-    });
-
     root.querySelector('#export-btn').addEventListener('click', exportJSON);
     
     root.querySelector('#clear-btn').addEventListener('click', () => {
@@ -1209,109 +1307,124 @@ document.addEventListener('DOMContentLoaded', () => {
       renderData();
     });
 
-    root.querySelector('#import-btn').addEventListener('click', () => {
-      const file = importFileInput.files[0];
-      if (!file) { window.Utils.toast('Please select a file first.', 'error'); return; }
-      
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const data = JSON.parse(reader.result);
-          Object.entries(data).forEach(([k, v]) => {
-            if (k.startsWith('p3_') && k !== 'p3_session') localStorage.setItem(k, JSON.stringify(v));
-          });
-          window.Utils.toast('Backup imported successfully.', 'success');
-          
-          // Reset the file input UI
-          importFileName.textContent = 'No file chosen';
-          importFileName.style.color = 'var(--text-muted)';
-          importFileInput.value = '';
-          
-          renderData();
-        } catch { 
-          window.Utils.toast('Invalid JSON file.', 'error'); 
-        }
-      };
-      reader.readAsText(file);
-    });
+    // Note: Import logic here for demo purposes
   }
 
-   function exportJSON() {
+    async function exportJSON() {
     try {
-      const dump = {};
-      // 1. Gather all data
-      Object.values(window.P3NTAGON.storageKeys).forEach(k => {
-        const v = localStorage.getItem(k);
-        if (v) {
-          try {
-            dump[k] = JSON.parse(v);
-          } catch (e) {
-            dump[k] = v; // Fallback if it's just a string
-          }
-        }
-      });
+      window.Utils.toast('Preparing backup...', 'info');
+      
+      const [profile, about, projects, categories, services, testimonials, contacts, settings] = await Promise.all([
+        fetch('http://localhost:5000/api/profile').then(r => r.json()),
+        fetch('http://localhost:5000/api/about').then(r => r.json()),
+        fetch('http://localhost:5000/api/projects').then(r => r.json()),
+        fetch('http://localhost:5000/api/categories').then(r => r.json()),
+        fetch('http://localhost:5000/api/services').then(r => r.json()),
+        fetch('http://localhost:5000/api/testimonials').then(r => r.json()),
+        fetch('http://localhost:5000/api/contacts').then(r => r.json()),
+        fetch('http://localhost:5000/api/settings').then(r => r.json())
+      ]);
 
-      // 2. Convert to formatted JSON string
+      const dump = {
+        profile, about, projects, categories, services, testimonials, contacts, settings,
+        _meta: { exportedAt: new Date().toISOString(), version: 'backend' }
+      };
+      
       const jsonString = JSON.stringify(dump, null, 2);
-      
-      // 3. Create a Blob (Binary Large Object)
       const blob = new Blob([jsonString], { type: 'application/json' });
-      
-      // 4. Create a temporary URL for the Blob
       const url = URL.createObjectURL(blob);
       
-      // 5. Create an invisible anchor and click it
       const a = document.createElement('a');
       a.href = url;
       a.download = `p3ntagon-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.style.display = 'none';
-      
       document.body.appendChild(a);
       a.click();
       
-      // 6. Clean up
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       
       window.Utils.toast('Backup downloaded successfully.', 'success');
     } catch (err) {
-      console.error('Export error:', err);
-      window.Utils.toast('Failed to export backup: ' + err.message, 'error');
+      window.Utils.toast('Failed to export: ' + err.message, 'error');
     }
   }
 
-  // ============================================================
-  //   ACCOUNT
-  // ============================================================
-  function renderAccount() {
+    function renderAccount() {
     title.textContent = 'Account Settings';
-    const admin = window.Data.admin();
+    
     root.innerHTML = `
       <div class="panel">
-        <h2>Credentials (Frontend Demo)</h2>
+        <h2>Change Credentials</h2>
         <p class="muted" style="font-size:.85rem;margin-bottom:1rem">
-          These credentials are stored in browser storage only. This is not production-secure.
+          Enter your current password to confirm any changes.
         </p>
         <form id="acct-form" class="stack">
-          <div class="form-field"><label>Username</label><input name="username" value="${window.Utils.esc(admin.username || '')}"></div>
-          <div class="form-field"><label>New Password (leave blank to keep)</label><input type="password" name="password"></div>
-          <button class="btn btn--primary" type="submit">Update Credentials</button>
+          <div class="form-field">
+            <label>Current Password (required)</label>
+            <input type="password" name="currentPassword" required>
+          </div>
+          <div class="form-field">
+            <label>New Username (leave blank to keep current)</label>
+            <input type="text" name="newUsername" placeholder="e.g. p3ntagon_admin">
+          </div>
+          <div class="form-field">
+            <label>New Password (leave blank to keep current)</label>
+            <input type="password" name="newPassword" placeholder="At least 6 characters">
+          </div>
+          <button class="btn btn--primary" type="submit" id="save-acct-btn">Update Credentials</button>
         </form>
       </div>
       <div class="panel">
         <h2>Session</h2>
+        <p class="muted" style="font-size:.85rem;margin-bottom:1rem">Log out of The PentArch on this device.</p>
         <button class="btn btn--outline" id="logout2">Logout</button>
       </div>
     `;
-    root.querySelector('#acct-form').addEventListener('submit', e => {
+    
+    root.querySelector('#acct-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const btn = root.querySelector('#save-acct-btn');
+      btn.textContent = 'Updating...';
+      btn.disabled = true;
+
       const f = e.target;
-      const next = { username: f.username.value.trim() || admin.username, password: f.password.value || admin.password };
-      window.Data.saveAdmin(next);
-      window.Utils.toast('Credentials updated.', 'success');
+      const payload = {
+        currentPassword: f.currentPassword.value,
+        newUsername: f.newUsername.value.trim(),
+        newPassword: f.newPassword.value
+      };
+
+      try {
+        const token = localStorage.getItem('p3_token');
+        const res = await fetch('http://localhost:5000/api/account', {
+          method: 'PUT',
+          headers: { 
+            'Content-Type': 'application/json', 
+            'Authorization': `Bearer ${token}` 
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to update');
+
+        window.Utils.toast('Credentials updated! Please log in again.', 'success');
+        
+        // Force logout so they log in with new credentials
+        setTimeout(() => {
+          localStorage.removeItem('p3_token');
+          window.location.href = 'login.html';
+        }, 1500);
+
+      } catch (err) {
+        window.Utils.toast(err.message, 'error');
+        btn.textContent = 'Update Credentials';
+        btn.disabled = false;
+      }
     });
+    
     root.querySelector('#logout2').addEventListener('click', () => {
-      window.Storage.clearSession();
+      localStorage.removeItem('p3_token');
       window.location.href = 'login.html';
     });
   }

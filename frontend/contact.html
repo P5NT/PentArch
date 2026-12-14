@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Contact — P3ntagon</title>
+   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -71,20 +72,21 @@
   <script src="js/utils.js"></script>
   <script src="js/theme.js"></script>
   <script src="js/menu.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
+   <script>
+    document.addEventListener('DOMContentLoaded', async () => {
       window.Theme.init();
       try {
-        window.Storage.seed();
+        const res = await fetch('http://localhost:5000/api/contacts');
+        const contacts = await res.json();
         
-        // Render Main Contact List
-        const contacts = window.Data.contacts().filter(c => c.visible).sort((a, b) => (a.order || 0) - (b.order || 0));
+        // Filter visible contacts
+        const visibleContacts = contacts.filter(c => c.visible).sort((a, b) => (a.order || 0) - (b.order || 0));
+        
         const list = document.getElementById('contact-list');
-        
-        if (contacts.length === 0) {
+        if (visibleContacts.length === 0) {
           list.innerHTML = `<p class="muted">Contact methods are being updated. Please check back soon.</p>`;
         } else {
-          list.innerHTML = contacts.map(c => `
+          list.innerHTML = visibleContacts.map(c => `
             <a class="contact-item" href="${c.url}" target="_blank" rel="noopener">
               <div>
                 <div class="contact-item__label">${c.label}</div>
@@ -100,7 +102,7 @@
         const hireList = document.querySelector('[data-hire-list]');
         
         if (hireList) {
-           hireList.innerHTML = contacts.map(c => `
+           hireList.innerHTML = visibleContacts.map(c => `
             <a class="contact-item" href="${c.url}" target="_blank" rel="noopener">
               <div><div class="contact-item__label">${c.label}</div>
               <div class="contact-item__value">${c.value}</div></div>
@@ -121,7 +123,13 @@
             modal.classList.remove('is-open'); document.body.style.overflow = '';
           });
         });
-      } catch(e) { console.error(e); }
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) { modal.classList.remove('is-open'); document.body.style.overflow = ''; }
+        });
+        
+      } catch (err) {
+        console.error(err);
+      }
     });
   </script>
 </body>

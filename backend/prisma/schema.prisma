@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  createdAt DateTime @default(now())
+}
+
+model Profile {
+  id              String   @id @default("main")
+  name            String
+  identity        String
+  title           String
+  tagline         String
+  description     String
+  photo           String?
+  specialisations String[]
+}
+
+model About {
+  id          String   @id @default("main")
+  heading     String
+  biography   String
+  background  String
+  philosophy  String
+  resumeUrl   String?
+  published   Boolean  @default(true)
+}
+
+model Category {
+  id        String    @id @default(uuid())
+  name      String
+  active    Boolean   @default(true)
+  order     Int       @default(1)
+  projects  Project[]
+}
+
+model Project {
+  id               String    @id @default(uuid())
+  title            String
+  slug             String    @unique
+  shortDescription String
+  description      String
+  cover            String?
+  gallery          String[]
+  date             DateTime?
+  tools            String?
+  type             String?
+  liveUrl          String?
+  featured         Boolean   @default(false)
+  status           String    @default("draft")
+  order            Int       @default(1)
+  
+  acqEnabled       Boolean   @default(false)
+  acqStatus        String    @default("regular")
+  priceNGN         String?
+  priceUSD         String?
+  acqDescription   String?
+  acqCustomisable  Boolean   @default(false)
+
+  categoryId       String?
+  category         Category? @relation(fields: [categoryId], references: [id])
+}
+
+model Service {
+  id               String   @id @default(uuid())
+  name             String
+  shortDescription String
+  description      String
+  image            String?
+  startingPrice    String?
+  whatsappMessage  String?
+  active           Boolean  @default(true)
+  order            Int      @default(1)
+}
+
+model Testimonial {
+  id        String   @id @default(uuid())
+  client    String?
+  review    String?
+  image     String?
+  featured  Boolean  @default(false)
+  status    String   @default("draft")
+  order     Int      @default(1)
+}
+
+model Contact {
+  id      String  @id @default(uuid())
+  type    String
+  label   String
+  value   String
+  url     String
+  visible Boolean @default(true)
+  order   Int     @default(1)
+}
+
+model Settings {
+  id              String   @id @default("main")
+  siteTitle       String
+  description     String
+  copyright       String
+  whatsapp        String
+  defaultCurrency String   @default("NGN")
+}
