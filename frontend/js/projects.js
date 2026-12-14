@@ -78,6 +78,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             Visit Live Site ↗
           </a>
         ` : ''}
+
+        ${project.projectDocument ? `
+          <button class="btn btn--outline" id="download-project-doc">
+            Download Project File
+          </button>
+        ` : ''}
       </div>
 
       ${isAvailable && displayPrice ? `
@@ -108,5 +114,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         <p>This project could not be found or is no longer published.</p>
         <a class="btn btn--primary" href="works.html" style="margin-top:1rem">Back to Works</a>
       </div>`;
+
+          const docBtn = document.getElementById('download-project-doc');
+    if (docBtn && project.projectDocument) {
+      docBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        let extension = 'pdf';
+        const match = project.projectDocument.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+).*,/);
+        if (match && match[1]) {
+          if (match[1].includes('wordprocessingml')) extension = 'docx';
+          else if (match[1].includes('msword')) extension = 'doc';
+        }
+        
+        // Force download with a specific name
+        const link = document.createElement('a');
+        link.href = project.projectDocument;
+        link.download = `${project.title} - Project Document.${extension}`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      });
+    }
   }
 });

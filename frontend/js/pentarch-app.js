@@ -541,10 +541,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const catsRes = await fetch('https://p3ntagon-backend.onrender.com/api/categories');
     const cats = await catsRes.json();
 
+    // Bind Document Upload
+    const docUrlInput = root.querySelector('#proj-doc-url');
+    const docUploadInput = root.querySelector('#proj-doc-upload');
+    const docClearBtn = root.querySelector('#proj-doc-clear');
+    
+    window.Utils.setupFileUpload(docUploadInput, docUrlInput, () => {
+      docClearBtn.style.display = 'inline-block';
+      window.Utils.toast('Document uploaded successfully', 'success');
+    });
+
+    docClearBtn.addEventListener('click', () => {
+      docUrlInput.value = '';
+      docClearBtn.style.display = 'none';
+    });
+
     // 2. Fetch project data if editing
     let proj = {
       title: '', slug: '', shortDescription: '', description: '', cover: '', gallery: [],
       date: new Date().toISOString().slice(0, 10), tools: '', type: '', liveUrl: '', 
+      projectDocument: '',
       featured: false, status: 'draft', order: 1, categoryId: cats[0]?.id || '',
       acquisition: { enabled: false, status: 'regular', priceNGN: '', priceUSD: '', description: '', customisable: false }
     };
@@ -610,6 +626,15 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="form-field"><label>Project Type</label><input name="type" value="${window.Utils.esc(proj.type || '')}"></div>
           <div class="form-field"><label>Date</label><input type="date" name="date" value="${proj.date || ''}"></div>
           <div class="form-field"><label>Live URL</label><input name="liveUrl" value="${window.Utils.esc(proj.liveUrl || '')}"></div>
+                    <div class="form-field">
+            <label>Project Document (e.g., Full Brand Guidelines PDF)</label>
+            <div style="display:flex;gap:10px;margin-bottom:10px; flex-wrap:wrap;">
+               <input name="projectDocument" id="proj-doc-url" value="${window.Utils.esc(proj.projectDocument || '')}" placeholder="URL or Data URI" style="flex:1; min-width:200px;">
+               <input type="file" id="proj-doc-upload" accept=".pdf,.doc,.docx" style="display:none">
+               <button type="button" class="btn btn--outline btn--sm" onclick="document.getElementById('proj-doc-upload').click()">Upload File</button>
+               <button type="button" class="btn btn--ghost btn--sm" id="proj-doc-clear" style="color:#b3261e; ${!proj.projectDocument ? 'display:none' : ''}">Remove</button>
+            </div>
+          </div>
           <div class="form-field"><label>Order</label><input type="number" name="order" value="${proj.order || 1}"></div>
           <div class="form-field"><label>Featured</label><select name="featured">
             <option value="true" ${proj.featured ? 'selected' : ''}>Yes</option>
@@ -712,6 +737,7 @@ document.addEventListener('DOMContentLoaded', () => {
         type: f.type.value.trim(),
         date: f.date.value,
         liveUrl: f.liveUrl.value.trim(),
+        projectDocument: f.projectDocument.value.trim(),
         featured: f.featured.value === 'true',
         status: f.status.value,
         order: Number(f.order.value) || 1,

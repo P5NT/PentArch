@@ -54,6 +54,7 @@ model Project {
   date             DateTime?
   tools            String?
   type             String?
+  projectDocument  String?
   liveUrl          String?
   featured         Boolean   @default(false)
   status           String    @default("draft")
