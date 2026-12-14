@@ -106,35 +106,52 @@ const Utils = (() => {
     inputEl.addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      
+
+      // Check file size
+      const maxSizeMB = 20;
+      if (file.size > maxSizeMB * 1024 * 1024) {
+        window.Utils.toast(`File too large. Max ${maxSizeMB}MB.`, 'error');
+        inputEl.value = '';
+        return;
+      }
+
       try {
-        window.Utils.toast('Uploading file...', 'info');
-        
+        window.Utils.toast(`Uploading ${(file.size / 1024 / 1024).toFixed(1)}MB...`, 'info');
+
         const formData = new FormData();
         formData.append('file', file);
+        formData.append('upload_preset', 'p3ntagon_unsigned');
+        formData.append('folder', 'p3ntagon');
 
-        const token = localStorage.getItem('p3_token');
-        
-        const res = await fetch('https://p3ntagon-backend.onrender.com/api/upload', {
+        // Abort if upload takes over 60 seconds
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+        const res = await fetch('https://api.cloudinary.com/v1_1/zmyogwd5/auto/upload', {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          },
-          body: formData
+          body: formData,
+          signal: controller.signal
         });
+        clearTimeout(timeoutId);
 
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Upload failed');
 
-        // Store the returned Cloudinary URL in the hidden input
-        hiddenUrlEl.value = data.url;
-        
-        if (callback) callback(data.url);
-        
+        if (!res.ok) {
+          console.error('Cloudinary error response:', data);
+          throw new Error(data.error?.message || `Upload failed (${res.status})`);
+        }
+
+        hiddenUrlEl.value = data.secure_url;
+        if (callback) callback(data.secure_url);
         window.Utils.toast('File uploaded successfully', 'success');
       } catch (err) {
         console.error('Upload error:', err);
-        window.Utils.toast('Failed to upload file: ' + err.message, 'error');
+        if (err.name === 'AbortError') {
+          window.Utils.toast('Upload timed out. Try a smaller file or check connection.', 'error');
+        } else {
+          window.Utils.toast('Failed to upload: ' + err.message, 'error');
+        }
+        inputEl.value = ''; // Reset input so user can try again
       }
     });
   }

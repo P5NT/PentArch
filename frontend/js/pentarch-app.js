@@ -683,27 +683,32 @@ document.addEventListener('DOMContentLoaded', () => {
       const galleryTextarea = root.querySelector('#proj-gallery-textarea');
       const galleryClearBtn = root.querySelector('#proj-gallery-clear');
 
-      galleryUploadInput.addEventListener('change', async (e) => {
+            galleryUploadInput.addEventListener('change', async (e) => {
         const files = Array.from(e.target.files);
         if (!files.length) return;
+
         let existing = galleryTextarea.value.split('\n').filter(Boolean);
+
         for (const file of files) {
           try {
             const formData = new FormData();
             formData.append('file', file);
-            const token = localStorage.getItem('p3_token');
-            const res = await fetch('https://p3ntagon-backend.onrender.com/api/upload', {
+            formData.append('upload_preset', 'p3ntagon_unsigned');
+            formData.append('folder', 'p3ntagon');
+
+            const res = await fetch('https://api.cloudinary.com/v1_1/zmyogwd5/auto/upload', {
               method: 'POST',
-              headers: { 'Authorization': `Bearer ${token}` },
               body: formData
             });
+
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error);
-            existing.push(data.url);
+            if (!res.ok) throw new Error(data.error?.message || 'Upload failed');
+            existing.push(data.secure_url);
           } catch (err) {
-            window.Utils.toast('Failed to upload one of the gallery images', 'error');
+            window.Utils.toast('Failed to upload one image', 'error');
           }
         }
+
         galleryTextarea.value = existing.join('\n');
         window.Utils.toast(`Added ${files.length} gallery image(s)`, 'success');
       });
